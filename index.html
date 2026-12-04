@@ -1,0 +1,2214 @@
+<!doctype html>
+<html lang="am" class="scroll-smooth overflow-x-hidden">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>የጋብቻ ጥሪ | ይትባረክ እና ሃና</title>
+
+    <!-- Google Fonts: Cormorant Garamond, Plus Jakarta Sans & Noto Serif Ethiopic -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Serif+Ethiopic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- External Libraries: Tailwind CSS, QRCode.js, and JSZip (for separated folder export) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <!-- Tailwind Theme Configuration (exported to js/tailwind-config.js) -->
+    <script id="tailwind-config-block">
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ivory: "#FAF7F2",
+              cream: "#F4EFE6",
+              champagne: "#C6A46C",
+              champagneDark: "#A8864D",
+              sage: "#7D8F7B",
+              sageLight: "#EEF2ED",
+              charcoal: "#2E2A26",
+              muted: "#6E665E",
+            },
+            fontFamily: {
+              serif: ['"Cormorant Garamond"', "Georgia", "serif"],
+              sans: ['"Plus Jakarta Sans"', "Inter", "sans-serif"],
+              ethiopic: ['"Noto Serif Ethiopic"', "serif"],
+            },
+            boxShadow: {
+              soft: "0 10px 35px -10px rgba(46, 42, 38, 0.08)",
+              card: "0 4px 20px -4px rgba(198, 164, 108, 0.14)",
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 1: CSS (Exported to css/styles.css)                         -->
+    <!-- =================================================================== -->
+    <style id="custom-styles-block">
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        max-width: 100%;
+        overflow-x: hidden;
+        background-color: #faf7f2;
+        color: #2e2a26;
+        font-family: "Plus Jakarta Sans", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* Fluid Typography */
+      .fluid-hero-am {
+        font-size: clamp(2rem, 5.5vw, 3.6rem);
+        line-height: 1.25;
+      }
+
+      .fluid-hero-en {
+        font-size: clamp(1.5rem, 4vw, 2.75rem);
+        line-height: 1.15;
+      }
+
+      .fluid-section-title {
+        font-size: clamp(1.65rem, 3.5vw, 2.4rem);
+        line-height: 1.25;
+      }
+
+      /* Subtle Wedding Motif Pattern (Cross, Crown & Interlocking Rings) on Light Ivory */
+      .bg-paper-pattern {
+        background-color: #faf7f2;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23B89352' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.24'%3E%3C!-- Top-Left: Outlined Cross --%3E%3Cpath d='M52 28h6v18h14v6H58v28h-6V52H38v-6h14V28z'/%3E%3C!-- Top-Right: Wedding Crown with Cross --%3E%3Cpath d='M165 30v7M162 33h6'/%3E%3Ccircle cx='165' cy='40' r='2'/%3E%3Cpath d='M150 65h30v5h-30z'/%3E%3Cpath d='M150 65c-5-8-5-17 2-20 5-2 10 1 13 6 3-5 8-8 13-6 7 3 7 12 2 20'/%3E%3Cpath d='M165 42v23'/%3E%3Cpath d='M178 44l1.5 3.5L183 49l-3.5 1.5L178 54l-1.5-3.5L173 49l3.5-1.5z' fill='%23C6A46C' fill-opacity='0.3' stroke='none'/%3E%3C!-- Bottom-Left: Interlocking Wedding Rings --%3E%3Ccircle cx='47' cy='165' r='14'/%3E%3Ccircle cx='47' cy='165' r='11'/%3E%3Ccircle cx='63' cy='165' r='14'/%3E%3Ccircle cx='63' cy='165' r='11'/%3E%3Cpath d='M72 150l1.5 3.5L77 155l-3.5 1.5L72 160l-1.5-3.5L67 155l3.5-1.5z' fill='%23C6A46C' fill-opacity='0.3' stroke='none'/%3E%3C!-- Bottom-Right: Outlined Cross --%3E%3Cpath d='M162 138h6v18h14v6h-14v28h-6v-28h-14v-6h14v-18z'/%3E%3C/g%3E%3C/svg%3E");
+        background-size: 220px 220px;
+        background-repeat: repeat;
+      }
+
+      /* Opening Cover Transition */
+      #opening-cover {
+        height: 100vh;
+        height: 100dvh;
+        background-color: #faf7f2;
+        background-image:
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23B89352' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.22'%3E%3Cpath d='M52 28h6v18h14v6H58v28h-6V52H38v-6h14V28z'/%3E%3Cpath d='M165 30v7M162 33h6'/%3E%3Ccircle cx='165' cy='40' r='2'/%3E%3Cpath d='M150 65h30v5h-30z'/%3E%3Cpath d='M150 65c-5-8-5-17 2-20 5-2 10 1 13 6 3-5 8-8 13-6 7 3 7 12 2 20'/%3E%3Cpath d='M165 42v23'/%3E%3Ccircle cx='47' cy='165' r='14'/%3E%3Ccircle cx='47' cy='165' r='11'/%3E%3Ccircle cx='63' cy='165' r='14'/%3E%3Ccircle cx='63' cy='165' r='11'/%3E%3Cpath d='M162 138h6v18h14v6h-14v28h-6v-28h-14v-6h14v-18z'/%3E%3C/g%3E%3C/svg%3E"),
+          linear-gradient(to bottom, #fcf9f4, #faf7f2, #f3ece0);
+        background-size:
+          220px 220px,
+          cover;
+        background-repeat: repeat, no-repeat;
+        transition:
+          opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+          transform 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+          visibility 0.8s;
+      }
+
+      #opening-cover.is-opened {
+        opacity: 0;
+        transform: translateY(-28px) scale(1.02);
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      /* Subtle Gold Pulse Animation for CTA */
+      @keyframes pulseGold {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(198, 164, 108, 0.45);
+        }
+        60% {
+          box-shadow: 0 0 0 14px rgba(198, 164, 108, 0);
+        }
+      }
+
+      .pulse-gold {
+        animation: pulseGold 2.4s infinite;
+      }
+
+      /* Scroll Reveal Animation */
+      .reveal {
+        opacity: 0;
+        transform: translateY(22px);
+        transition:
+          opacity 0.7s ease,
+          transform 0.7s ease;
+      }
+
+      .reveal.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* Hide Scrollbar on Horizontal Mobile Nav */
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+
+      /* Safe Area Support for Modern Mobile Browsers */
+      .safe-bottom {
+        padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+      }
+    </style>
+  </head>
+  <body
+    class="bg-paper-pattern min-h-screen text-charcoal antialiased selection:bg-champagne/25"
+  >
+    <!-- =================================================================== -->
+    <!-- SECTION 2: HTML CONTENT                                             -->
+    <!-- =================================================================== -->
+
+    <!-- 1. OPENING ENVELOPE / COVER SCREEN -->
+    <div
+      id="opening-cover"
+      role="button"
+      tabindex="0"
+      aria-label="ለመክፈት የትኛውንም ቦታ ይንኩ - Tap anywhere to open"
+      class="fixed inset-0 z-50 flex flex-col items-center justify-center px-5 py-8 text-center overflow-y-auto cursor-pointer select-none"
+    >
+      <!-- Decorative Corner Botanical SVG -->
+      <svg
+        class="w-16 h-16 sm:w-20 sm:h-20 text-champagne/60 mb-3"
+        viewBox="0 0 100 100"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M50 12C50 12 36 28 36 44C36 52 42 58 50 58C58 58 64 52 64 44C64 28 50 12 50 12Z"
+          stroke="currentColor"
+          stroke-width="1.6"
+        />
+        <path
+          d="M50 58V88"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+        />
+        <path
+          d="M50 72C38 72 28 64 22 54C32 54 42 60 50 72Z"
+          stroke="currentColor"
+          stroke-width="1.5"
+        />
+        <path
+          d="M50 72C62 72 72 64 78 54C68 54 58 60 50 72Z"
+          stroke="currentColor"
+          stroke-width="1.5"
+        />
+      </svg>
+
+      <!-- Monogram Emblem -->
+      <div
+        class="w-28 h-28 sm:w-32 sm:h-32 rounded-full border border-champagne/50 bg-white/85 backdrop-blur-sm shadow-card flex items-center justify-center mb-6"
+      >
+        <span
+          id="cover-monogram"
+          class="font-ethiopic text-3xl sm:text-4xl tracking-widest text-champagneDark font-semibold"
+          >ይ &amp; ሃ</span
+        >
+      </div>
+
+      <p
+        class="font-ethiopic text-xs sm:text-sm tracking-widest text-sage uppercase mb-2"
+      >
+        የጋብቻ ጥሪ &bull; WEDDING INVITATION
+      </p>
+
+      <h1
+        id="cover-couple-am"
+        class="font-ethiopic fluid-hero-am font-semibold text-charcoal mb-1"
+      >
+        ይትባረክ እና ሃና
+      </h1>
+      <p
+        id="cover-couple-en"
+        class="font-serif text-xl sm:text-2xl tracking-[0.22em] uppercase text-champagneDark mb-6"
+      >
+        YETBAREK &amp; HANA
+      </p>
+
+      <!-- Personalized Guest Greeting -->
+      <div
+        class="max-w-sm w-full bg-white/80 backdrop-blur-sm border border-champagne/25 rounded-2xl px-5 py-4 shadow-soft mb-7"
+      >
+        <p class="text-xs uppercase tracking-widest text-muted mb-1">
+          <span class="font-ethiopic font-semibold text-charcoal/80"
+            >ክቡር / ክብርት</span
+          >
+          &bull; Dear Honored Guest
+        </p>
+        <p
+          id="cover-guest-name"
+          class="font-serif text-2xl sm:text-3xl font-semibold text-charcoal break-words"
+        >
+          Haymanot
+        </p>
+        <p class="font-ethiopic text-xs text-sage mt-1 font-medium">
+          የእንግዳ መለያ (ID):
+          <span id="cover-guest-id" class="font-sans">G245</span>
+        </p>
+      </div>
+
+      <!-- Touch Anywhere to Open CTA -->
+      <button
+        id="open-invite-btn"
+        type="button"
+        class="pulse-gold min-h-[48px] px-7 sm:px-8 py-3.5 rounded-full bg-champagne hover:bg-champagneDark active:scale-[0.98] text-white font-medium text-sm sm:text-base tracking-wide shadow-md transition flex items-center justify-center gap-2.5 sm:gap-3 cursor-pointer"
+      >
+        <span class="font-ethiopic">ለመክፈት የትኛውንም ቦታ ይንኩ</span>
+        <span class="opacity-60">|</span>
+        <span>Tap Anywhere to Open</span>
+        <svg
+          class="w-4 h-4 shrink-0"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M19 9l-7 7-7-7"
+          />
+        </svg>
+      </button>
+    </div>
+
+    <!-- 2. STICKY QUICK NAVIGATION -->
+    <header
+      class="sticky top-0 z-30 bg-ivory/90 backdrop-blur-md border-b border-champagne/20"
+    >
+      <div
+        class="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4 h-14 sm:h-16"
+      >
+        <a
+          href="#hero"
+          id="nav-monogram"
+          class="font-ethiopic text-xl sm:text-2xl font-semibold text-champagneDark tracking-wider shrink-0"
+        >
+          ይ &amp; ሃ
+        </a>
+        <nav
+          aria-label="Primary navigation"
+          class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar py-1"
+        >
+          <a
+            href="#invitation"
+            class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-muted hover:text-charcoal hover:bg-white/80 whitespace-nowrap transition flex items-center"
+            >መግቢያ</a
+          >
+          <a
+            href="#calendar"
+            class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-muted hover:text-charcoal hover:bg-white/80 whitespace-nowrap transition flex items-center"
+            >ቀኑ</a
+          >
+          <a
+            href="#schedule"
+            class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-muted hover:text-charcoal hover:bg-white/80 whitespace-nowrap transition flex items-center"
+            >መርሐ-ግብር</a
+          >
+          <a
+            href="#venues"
+            class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-muted hover:text-charcoal hover:bg-white/80 whitespace-nowrap transition flex items-center"
+            >ቦታዎች</a
+          >
+          <a
+            href="#gallery"
+            class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-muted hover:text-charcoal hover:bg-white/80 whitespace-nowrap transition flex items-center"
+            >ፎቶዎች</a
+          >
+          <a
+            href="#guest-pass"
+            class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium bg-champagne/15 text-champagneDark hover:bg-champagne hover:text-white whitespace-nowrap transition flex items-center"
+            >የመግቢያ ካርድ</a
+          >
+        </nav>
+      </div>
+    </header>
+
+    <!-- 3. MAIN INVITATION CONTENT -->
+    <main
+      class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16 sm:space-y-24"
+    >
+      <!-- HERO SECTION (Split layout on lg+) -->
+      <section
+        id="hero"
+        class="reveal grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center pt-2"
+      >
+        <!-- Couple Photo Frame -->
+        <div class="lg:col-span-6 order-1">
+          <div
+            class="relative rounded-3xl overflow-hidden bg-white p-2.5 sm:p-3.5 shadow-soft border border-champagne/25"
+          >
+            <div
+              class="relative aspect-[4/5] sm:aspect-[4/4.3] rounded-2xl overflow-hidden bg-cream"
+            >
+              <img
+                id="hero-couple-img"
+                src="./image/1.jpeg"
+                data-fallback="images/1.jpeg"
+                onerror="
+                  if (!this.dataset.tried) {
+                    this.dataset.tried = '1';
+                    this.src = this.dataset.fallback;
+                  } else {
+                    this.onerror = null;
+                    this.src =
+                      'https://placehold.co/800x950/F4EFE6/A8864D?text=Yetbarek+%26+Hana+%E2%80%A2+1.jpeg';
+                  }
+                "
+                alt="የይትባረክ እና ሃና የሠርግ ፎቶ"
+                class="w-full h-full object-cover object-top"
+              />
+              <div
+                class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-charcoal/55 via-charcoal/15 to-transparent p-5 sm:p-6 text-white pointer-events-none"
+              >
+                <p
+                  id="hero-photo-date"
+                  class="font-ethiopic text-xs sm:text-sm tracking-[0.15em] uppercase font-medium"
+                >
+                  ጥር 2, 2019 &bull; JANUARY 10, 2027
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Couple Details & Scripture -->
+        <div class="lg:col-span-6 order-2 text-center lg:text-left space-y-5">
+          <div
+            class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sageLight text-sage text-xs font-semibold tracking-widest uppercase"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+            <span class="font-ethiopic">የጋብቻ ሥነ-ሥርዓት</span> &bull; Save The Date
+          </div>
+
+          <div>
+            <h2
+              id="hero-couple-am"
+              class="font-ethiopic fluid-hero-am font-bold text-charcoal"
+            >
+              ይትባረክ እና ሃና
+            </h2>
+            <p
+              id="hero-couple-en"
+              class="font-serif fluid-hero-en tracking-[0.18em] uppercase text-champagneDark mt-1"
+            >
+              YETBAREK &amp; HANA
+            </p>
+          </div>
+
+          <div
+            class="inline-block px-5 py-2.5 rounded-2xl bg-white border border-champagne/30 shadow-sm"
+          >
+            <p
+              id="hero-date-banner"
+              class="text-sm sm:text-base font-medium text-charcoal"
+            >
+              <span class="font-ethiopic text-champagneDark font-semibold"
+                >ጥር 2, 2019</span
+              >
+              <span class="mx-2 text-champagne">|</span>
+              <span>JANUARY 10, 2027</span>
+            </p>
+          </div>
+
+          <!-- Scripture Card (John 3:29) -->
+          <blockquote
+            class="bg-white/90 border border-champagne/25 rounded-2xl p-5 sm:p-6 shadow-soft space-y-3 text-left"
+          >
+            <p
+              class="font-ethiopic text-sm sm:text-base leading-relaxed text-charcoal"
+            >
+              “ሙሽራይቱ ያለችው እርሱ ሙሽራ ነው፤ ቆሞ የሚሰማው ሚዜው ግን በሙሽራው ድምጽ እጅግ ደስ ይለዋል።
+              እንግዲህ ይህ ደስታዬ ተፈጸመ።”
+            </p>
+            <p
+              class="font-serif italic text-sm sm:text-base leading-relaxed text-muted"
+            >
+              “He that hath the bride is the bridegroom: but the friend of the
+              bridegroom, which standeth and heareth him, rejoiceth greatly
+              because of the bridegroom's voice: this my joy therefore is
+              fulfilled.”
+            </p>
+            <footer
+              class="font-ethiopic text-xs font-semibold tracking-[0.18em] uppercase text-champagneDark pt-1"
+            >
+              ዮሐንስ 3:29 &bull; JOHN 3:29
+            </footer>
+          </blockquote>
+        </div>
+      </section>
+
+      <!-- INVITATION MESSAGE & LIVE COUNTDOWN -->
+      <section id="invitation" class="reveal space-y-10">
+        <div
+          class="bg-white rounded-3xl border border-champagne/25 shadow-soft p-6 sm:p-10 lg:p-12 text-center max-w-4xl mx-auto"
+        >
+          <p
+            class="font-ethiopic text-xs uppercase tracking-[0.2em] text-sage font-semibold mb-2"
+          >
+            የጋብቻ ጥሪ &bull; Invitation
+          </p>
+          <h3
+            class="font-ethiopic fluid-section-title font-semibold text-charcoal mb-5"
+          >
+            ውድ ቤተሰቦቻችን እና ጓደኞቻችን
+          </h3>
+
+          <div
+            class="space-y-4 text-sm sm:text-base leading-relaxed text-charcoal/90 max-w-2xl mx-auto"
+          >
+            <p class="font-ethiopic">
+              እነሆ ልዑል እግዚአብሔር ፈቅዶ የጋብቻችንን ሥነ-ሥርዓት ለመፈጸም ተቃርበናል። በመሆኑም ከታች በተጠቀሰው
+              ጊዜና ቦታ ተገኝታችሁ የደስታችን ተካፋይ እንዲሆኑ ስንጋብዝዎት በታላቅ ደስታ ነው።
+            </p>
+            <p class="font-ethiopic">
+              የማይደገም እና የማይረሳ ቀናችንን ከእኛ ጋር ቢያሳልፉ ደስታችን እጥፍ ድርብ ነው።
+            </p>
+            <p class="text-muted italic font-serif text-base sm:text-lg pt-2">
+              With gratitude to Almighty God, we joyfully invite you to
+              celebrate our wedding day and share in the beginning of our new
+              chapter together.
+            </p>
+          </div>
+
+          <div class="mt-7 pt-6 border-t border-champagne/20">
+            <p
+              id="message-signature"
+              class="font-ethiopic text-base sm:text-lg font-semibold text-champagneDark"
+            >
+              አቶ ይትባረክ <span class="text-muted font-normal">እና</span> ወ/ሪት ሃና
+            </p>
+          </div>
+        </div>
+
+        <!-- Countdown Timer -->
+        <div class="max-w-3xl mx-auto text-center">
+          <h4
+            class="font-ethiopic text-lg sm:text-xl font-semibold text-charcoal mb-1"
+          >
+            ይህን ያህል ቀን ቀረው!
+          </h4>
+          <p
+            class="text-xs sm:text-sm uppercase tracking-[0.2em] text-muted mb-6"
+          >
+            Counting Down To The Big Day
+          </p>
+
+          <div
+            id="countdown-grid"
+            class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5"
+          >
+            <div
+              class="bg-white rounded-2xl border border-champagne/25 shadow-card py-5 px-3"
+            >
+              <div
+                id="cd-days"
+                class="font-serif text-3xl sm:text-5xl font-bold text-champagneDark"
+              >
+                00
+              </div>
+              <div class="font-ethiopic text-xs tracking-wider text-muted mt-1">
+                ቀናት / Days
+              </div>
+            </div>
+            <div
+              class="bg-white rounded-2xl border border-champagne/25 shadow-card py-5 px-3"
+            >
+              <div
+                id="cd-hours"
+                class="font-serif text-3xl sm:text-5xl font-bold text-champagneDark"
+              >
+                00
+              </div>
+              <div class="font-ethiopic text-xs tracking-wider text-muted mt-1">
+                ሰዓት / Hours
+              </div>
+            </div>
+            <div
+              class="bg-white rounded-2xl border border-champagne/25 shadow-card py-5 px-3"
+            >
+              <div
+                id="cd-mins"
+                class="font-serif text-3xl sm:text-5xl font-bold text-champagneDark"
+              >
+                00
+              </div>
+              <div class="font-ethiopic text-xs tracking-wider text-muted mt-1">
+                ደቂቃ / Mins
+              </div>
+            </div>
+            <div
+              class="bg-white rounded-2xl border border-champagne/25 shadow-card py-5 px-3"
+            >
+              <div
+                id="cd-secs"
+                class="font-serif text-3xl sm:text-5xl font-bold text-champagneDark"
+              >
+                00
+              </div>
+              <div class="font-ethiopic text-xs tracking-wider text-muted mt-1">
+                ሰከንድ / Secs
+              </div>
+            </div>
+          </div>
+          <p
+            id="countdown-status"
+            class="hidden mt-4 font-ethiopic text-sm font-medium text-sage"
+          ></p>
+        </div>
+      </section>
+
+      <!-- DUAL ETHIOPIAN / GREGORIAN CALENDAR -->
+      <section id="calendar" class="reveal">
+        <div class="text-center mb-8">
+          <p
+            class="font-ethiopic text-xs uppercase tracking-[0.2em] text-sage font-semibold mb-2"
+          >
+            ቀኑን ይያዙ &bull; Save The Date
+          </p>
+          <h3
+            class="font-ethiopic fluid-section-title font-semibold text-charcoal"
+          >
+            ቀኑን እንዳይረሱት!
+          </h3>
+          <p
+            id="calendar-subtitle"
+            class="font-ethiopic text-sm sm:text-base text-muted mt-1"
+          >
+            ጥር 2019 &bull; January 2027
+          </p>
+        </div>
+
+        <div
+          class="max-w-xl mx-auto bg-white rounded-3xl border border-champagne/25 shadow-soft p-5 sm:p-8"
+        >
+          <div
+            class="flex items-center justify-between mb-5 pb-4 border-b border-champagne/20"
+          >
+            <div>
+              <p class="font-ethiopic text-xs tracking-wider text-muted">
+                ታላቁ ቀን &bull; The Big Day
+              </p>
+              <p
+                id="calendar-header-label"
+                class="font-ethiopic text-xl sm:text-2xl font-semibold text-charcoal"
+              >
+                ጥር 2019
+              </p>
+            </div>
+            <div class="text-right">
+              <span
+                class="font-ethiopic inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-champagne/15 text-champagneDark font-medium"
+              >
+                <span class="w-2 h-2 rounded-full bg-champagne"></span>
+                የሠርጉ ቀን
+              </span>
+            </div>
+          </div>
+
+          <!-- Weekday Headers (Amharic Primary) -->
+          <div
+            class="grid grid-cols-7 gap-1 sm:gap-2 text-center font-ethiopic text-xs font-semibold text-muted mb-3"
+          >
+            <div>እሑድ</div>
+            <div>ሰኞ</div>
+            <div>ማክሰ</div>
+            <div>ረቡዕ</div>
+            <div>ሐሙስ</div>
+            <div>ዓርብ</div>
+            <div>ቅዳሜ</div>
+          </div>
+
+          <!-- Dynamic Calendar Days Grid -->
+          <div
+            id="calendar-days-grid"
+            class="grid grid-cols-7 gap-1.5 sm:gap-2 text-center"
+          ></div>
+
+          <p
+            class="font-ethiopic text-[11px] sm:text-xs text-muted text-center mt-5"
+          >
+            የላይኛው ቁጥር፡
+            <strong class="text-champagneDark">ኢትዮጵያ (Ethiopian)</strong> &bull;
+            የታችኛው ቁጥር፡
+            <strong class="text-charcoal font-sans">Gregorian</strong>
+          </p>
+        </div>
+      </section>
+
+      <!-- SCHEDULE TIMELINE (Alternating 2-column on md+, single on mobile) -->
+      <section id="schedule" class="reveal">
+        <div class="text-center mb-10 sm:mb-12">
+          <p
+            class="font-ethiopic text-xs uppercase tracking-[0.2em] text-sage font-semibold mb-2"
+          >
+            መርሐ-ግብር &bull; Program
+          </p>
+          <h3
+            class="font-ethiopic fluid-section-title font-semibold text-charcoal"
+          >
+            የዕለቱ መርሐ-ግብር
+          </h3>
+          <p class="text-sm sm:text-base text-muted mt-1">
+            Wedding Day Schedule (LT &amp; EAT)
+          </p>
+        </div>
+
+        <div class="relative max-w-4xl mx-auto">
+          <!-- Vertical Center Line on md+, Left Line on Mobile -->
+          <div
+            class="absolute left-4 md:left-1/2 top-2 bottom-2 w-0.5 bg-champagne/30 md:-translate-x-1/2"
+            aria-hidden="true"
+          ></div>
+
+          <div class="space-y-8">
+            <!-- Event 1 -->
+            <div
+              class="relative flex flex-col md:flex-row md:items-center pl-12 md:pl-0"
+            >
+              <div
+                class="absolute left-2.5 md:left-1/2 top-6 md:top-1/2 w-3.5 h-3.5 rounded-full bg-champagne ring-4 ring-ivory md:-translate-x-1/2 md:-translate-y-1/2"
+              ></div>
+              <div class="md:w-1/2 md:pr-10 md:text-right">
+                <div
+                  class="bg-white rounded-2xl border border-champagne/25 shadow-card p-5 sm:p-6"
+                >
+                  <span
+                    class="font-ethiopic inline-block px-3 py-1 rounded-full bg-sageLight text-sage text-xs font-semibold mb-2"
+                  >
+                    03:00 ሰዓት (LT) &bull; 9:00 AM EAT
+                  </span>
+                  <h4
+                    class="font-ethiopic text-lg sm:text-xl font-semibold text-charcoal"
+                  >
+                    ወደ ሙሽራው ቤት መድረስ
+                  </h4>
+                  <p
+                    class="text-xs sm:text-sm text-champagneDark font-medium mt-1"
+                  >
+                    አያት ዞን 1 &bull; Arriving at the Groom's House
+                  </p>
+                  <p class="font-ethiopic text-xs sm:text-sm text-muted mt-2">
+                    የጠዋት ምርቃት፣ የቡና ሥነ-ሥርዓት እና ከሙሽራው ቤተሰቦች ጋር መሰባሰብ።
+                  </p>
+                </div>
+              </div>
+              <div class="hidden md:block md:w-1/2"></div>
+            </div>
+
+            <!-- Event 2 -->
+            <div
+              class="relative flex flex-col md:flex-row md:items-center pl-12 md:pl-0"
+            >
+              <div
+                class="absolute left-2.5 md:left-1/2 top-6 md:top-1/2 w-3.5 h-3.5 rounded-full bg-champagne ring-4 ring-ivory md:-translate-x-1/2 md:-translate-y-1/2"
+              ></div>
+              <div class="hidden md:block md:w-1/2"></div>
+              <div class="md:w-1/2 md:pl-10">
+                <div
+                  class="bg-white rounded-2xl border border-champagne/25 shadow-card p-5 sm:p-6"
+                >
+                  <span
+                    class="font-ethiopic inline-block px-3 py-1 rounded-full bg-sageLight text-sage text-xs font-semibold mb-2"
+                  >
+                    04:00 ሰዓት (LT) &bull; 10:00 AM EAT
+                  </span>
+                  <h4
+                    class="font-ethiopic text-lg sm:text-xl font-semibold text-charcoal"
+                  >
+                    ወደ ሙሽራይቱ ቤት መድረስ
+                  </h4>
+                  <p
+                    class="text-xs sm:text-sm text-champagneDark font-medium mt-1"
+                  >
+                    አያት ዞን 3 &bull; Arriving at the Bride's House
+                  </p>
+                  <p class="font-ethiopic text-xs sm:text-sm text-muted mt-2">
+                    ባህላዊ አቀባበል፣ የቤተሰብ ምርቃት እና የደስታ ዜማ።
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Event 3 -->
+            <div
+              class="relative flex flex-col md:flex-row md:items-center pl-12 md:pl-0"
+            >
+              <div
+                class="absolute left-2.5 md:left-1/2 top-6 md:top-1/2 w-3.5 h-3.5 rounded-full bg-champagne ring-4 ring-ivory md:-translate-x-1/2 md:-translate-y-1/2"
+              ></div>
+              <div class="md:w-1/2 md:pr-10 md:text-right">
+                <div
+                  class="bg-white rounded-2xl border border-champagne/25 shadow-card p-5 sm:p-6"
+                >
+                  <span
+                    class="font-ethiopic inline-block px-3 py-1 rounded-full bg-sageLight text-sage text-xs font-semibold mb-2"
+                  >
+                    05:00 ሰዓት (LT) &bull; 11:00 AM EAT
+                  </span>
+                  <h4
+                    class="font-ethiopic text-lg sm:text-xl font-semibold text-charcoal"
+                  >
+                    ጉዞ ወደ አዳራሽ
+                  </h4>
+                  <p
+                    class="text-xs sm:text-sm text-champagneDark font-medium mt-1"
+                  >
+                    Going to the Venue
+                  </p>
+                  <p class="font-ethiopic text-xs sm:text-sm text-muted mt-2">
+                    ከቤተሰቦች፣ ከጓደኞች እና ከሚዜዎች ጋር ወደ አዳራሽ ጉዞ።
+                  </p>
+                </div>
+              </div>
+              <div class="hidden md:block md:w-1/2"></div>
+            </div>
+
+            <!-- Event 4 -->
+            <div
+              class="relative flex flex-col md:flex-row md:items-center pl-12 md:pl-0"
+            >
+              <div
+                class="absolute left-2.5 md:left-1/2 top-6 md:top-1/2 w-3.5 h-3.5 rounded-full bg-champagne ring-4 ring-ivory md:-translate-x-1/2 md:-translate-y-1/2"
+              ></div>
+              <div class="hidden md:block md:w-1/2"></div>
+              <div class="md:w-1/2 md:pl-10">
+                <div
+                  class="bg-white rounded-2xl border border-champagne/25 shadow-card p-5 sm:p-6"
+                >
+                  <span
+                    class="font-ethiopic inline-block px-3 py-1 rounded-full bg-champagne/15 text-champagneDark text-xs font-semibold mb-2"
+                  >
+                    06:30 ሰዓት (LT) &bull; 12:30 PM EAT
+                  </span>
+                  <h4
+                    class="font-ethiopic text-lg sm:text-xl font-semibold text-charcoal"
+                  >
+                    የምሳ እና የመስተንግዶ ፕሮግራም
+                  </h4>
+                  <p
+                    class="text-xs sm:text-sm text-champagneDark font-medium mt-1"
+                  >
+                    ኢስት ዌስት (East West) | ጎፋ መብራት
+                  </p>
+                  <p class="font-ethiopic text-xs sm:text-sm text-muted mt-2">
+                    XP9X+MV5፣ አዲስ አበባ &mdash; የምሳ ግብዣ፣ ሥነ-ሥርዓት እና ደስታ።
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VENUES SECTION (1 / 2 / 3 columns) -->
+      <section id="venues" class="reveal">
+        <div class="text-center mb-10">
+          <p
+            class="font-ethiopic text-xs uppercase tracking-[0.2em] text-sage font-semibold mb-2"
+          >
+            ቦታዎች &bull; Locations
+          </p>
+          <h3
+            class="font-ethiopic fluid-section-title font-semibold text-charcoal"
+          >
+            ቦታዎች እና አቅጣጫዎች
+          </h3>
+          <p class="text-sm sm:text-base text-muted mt-1">
+            Venues &amp; Directions
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- Venue 1 -->
+          <article
+            class="bg-white rounded-3xl border border-champagne/25 shadow-soft p-6 flex flex-col justify-between"
+          >
+            <div>
+              <div
+                class="w-11 h-11 rounded-2xl bg-sageLight text-sage flex items-center justify-center mb-4"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z"
+                  />
+                </svg>
+              </div>
+              <h4 class="font-ethiopic text-xl font-semibold text-charcoal">
+                የሙሽራው ቤት
+              </h4>
+              <p class="text-xs sm:text-sm text-champagneDark font-medium mt-1">
+                አያት ዞን 1 &bull; Groom's Residence
+              </p>
+              <p class="font-ethiopic text-sm text-muted mt-2">
+                አያት ዞን 1፣ አዲስ አበባ (Ayat Zone 1)
+              </p>
+            </div>
+            <div class="mt-6 flex flex-wrap gap-2">
+              <a
+                href="https://maps.google.com/?q=Ayat+Zone+1+Addis+Ababa"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-ethiopic flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-champagne hover:bg-champagneDark text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition"
+              >
+                ካርታ ክፈት
+              </a>
+              <button
+                type="button"
+                data-copy="Ayat Zone 1, Addis Ababa, Ethiopia"
+                class="copy-addr-btn font-ethiopic min-h-[44px] px-3.5 py-2.5 rounded-xl border border-champagne/30 text-charcoal hover:bg-cream text-xs sm:text-sm font-medium transition cursor-pointer"
+              >
+                ቅዳ
+              </button>
+            </div>
+          </article>
+
+          <!-- Venue 2 -->
+          <article
+            class="bg-white rounded-3xl border border-champagne/25 shadow-soft p-6 flex flex-col justify-between"
+          >
+            <div>
+              <div
+                class="w-11 h-11 rounded-2xl bg-sageLight text-sage flex items-center justify-center mb-4"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z"
+                  />
+                  <circle cx="12" cy="9.5" r="2.2" />
+                </svg>
+              </div>
+              <h4 class="font-ethiopic text-xl font-semibold text-charcoal">
+                የሙሽራይቱ ቤት
+              </h4>
+              <p class="text-xs sm:text-sm text-champagneDark font-medium mt-1">
+                አያት ዞን 3 &bull; Bride's Residence
+              </p>
+              <p class="font-ethiopic text-sm text-muted mt-2">
+                አያት ዞን 3፣ አዲስ አበባ (Ayat Zone 3)
+              </p>
+            </div>
+            <div class="mt-6 flex flex-wrap gap-2">
+              <a
+                href="https://maps.google.com/?q=Ayat+Zone+3+Addis+Ababa"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-ethiopic flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-champagne hover:bg-champagneDark text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition"
+              >
+                ካርታ ክፈት
+              </a>
+              <button
+                type="button"
+                data-copy="Ayat Zone 3, Addis Ababa, Ethiopia"
+                class="copy-addr-btn font-ethiopic min-h-[44px] px-3.5 py-2.5 rounded-xl border border-champagne/30 text-charcoal hover:bg-cream text-xs sm:text-sm font-medium transition cursor-pointer"
+              >
+                ቅዳ
+              </button>
+            </div>
+          </article>
+
+          <!-- Venue 3 -->
+          <article
+            class="bg-white rounded-3xl border border-champagne/25 shadow-soft p-6 flex flex-col justify-between md:col-span-2 lg:col-span-1"
+          >
+            <div>
+              <div
+                class="w-11 h-11 rounded-2xl bg-champagne/15 text-champagneDark flex items-center justify-center mb-4"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M8 21h8M12 17v4M6 3h12l-1.5 7.5a4.5 4.5 0 01-9 0L6 3z"
+                  />
+                </svg>
+              </div>
+              <h4 class="font-ethiopic text-xl font-semibold text-charcoal">
+                ኢስት ዌስት አዳራሽ
+              </h4>
+              <p class="text-xs sm:text-sm text-champagneDark font-medium mt-1">
+                ጎፋ መብራት &bull; East West Hall
+              </p>
+              <p class="font-ethiopic text-sm text-muted mt-2">
+                XP9X+MV5፣ ጎፋ መብራት፣ አዲስ አበባ
+              </p>
+            </div>
+            <div class="mt-6 flex flex-wrap gap-2">
+              <a
+                href="https://maps.google.com/?q=XP9X+MV5+Addis+Ababa"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-ethiopic flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-champagne hover:bg-champagneDark text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition"
+              >
+                ካርታ ክፈት
+              </a>
+              <button
+                type="button"
+                data-copy="East West, Gofa Mebrat, XP9X+MV5, Addis Ababa, Ethiopia"
+                class="copy-addr-btn font-ethiopic min-h-[44px] px-3.5 py-2.5 rounded-xl border border-champagne/30 text-charcoal hover:bg-cream text-xs sm:text-sm font-medium transition cursor-pointer"
+              >
+                ቅዳ
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- GALLERY SECTION (2-column showcase for remaining photos with Lightbox) -->
+      <section id="gallery" class="reveal">
+        <div class="text-center mb-10">
+          <p
+            class="font-ethiopic text-xs uppercase tracking-[0.2em] text-sage font-semibold mb-2"
+          >
+            ትውስታዎች &bull; Highlights
+          </p>
+          <h3
+            class="font-ethiopic fluid-section-title font-semibold text-charcoal"
+          >
+            የፍቅር ጉዟችን ትውስታዎች
+          </h3>
+          <p class="text-sm sm:text-base text-muted mt-1">
+            Our Moments Together
+          </p>
+        </div>
+
+        <div
+          id="gallery-grid"
+          class="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-8 max-w-3xl mx-auto"
+        >
+          <!-- Populated dynamically by script for clean Lightbox indexing -->
+        </div>
+      </section>
+
+      <!-- PHOTO SHARING & PERSONALIZED GUEST QR PASS (Side-by-side on lg+) -->
+      <section
+        id="guest-pass"
+        class="reveal grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-stretch"
+      >
+        <!-- Telegram Photo Sharing Card -->
+        <div
+          class="bg-white rounded-3xl border border-champagne/25 shadow-soft p-6 sm:p-8 lg:p-10 flex flex-col justify-between text-center"
+        >
+          <div class="space-y-4">
+            <div
+              class="w-14 h-14 mx-auto rounded-2xl bg-sageLight text-sage flex items-center justify-center"
+            >
+              <svg
+                class="w-7 h-7"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M3 8a2 2 0 012-2h2.2l1.2-2h7.2l1.2 2H19a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"
+                />
+                <circle cx="12" cy="13" r="3.5" />
+              </svg>
+            </div>
+            <h3
+              class="font-ethiopic text-2xl sm:text-3xl font-semibold text-charcoal"
+            >
+              ፎቶዎችን ያጋሩን
+            </h3>
+            <p
+              class="font-ethiopic text-sm sm:text-base text-charcoal/90 leading-relaxed"
+            >
+              መገኘትዎ ለደስታችን ትልቅ ትርጉም አለው። በዕለቱ ያነሷቸውን ውብ ፎቶዎች እና ቪዲዮዎች እዚህ ጋር
+              ያጋሩን።
+            </p>
+            <p class="text-xs sm:text-sm text-muted">
+              Share Your Photos &mdash; “Your presence means the world to us as
+              we begin this new chapter together.”
+            </p>
+          </div>
+
+          <div class="mt-8">
+            <a
+              id="telegram-share-link"
+              href="https://t.me/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-ethiopic w-full min-h-[48px] px-6 py-3.5 rounded-2xl bg-sage hover:bg-sage/90 text-white font-medium text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-sm transition"
+            >
+              <svg
+                class="w-5 h-5"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  d="M21.9 4.6c.3-1.2-.8-2.2-1.9-1.7L2.8 9.6c-1.2.5-1.1 2.2.1 2.6l4.4 1.4 1.7 5.3c.3 1 1.6 1.3 2.3.5l2.5-2.6 4.6 3.4c.9.7 2.2.2 2.4-.9l3.1-14.7zM9.2 13.6l8.6-5.4-6.7 6.8-.3 2.9-1.1-3.6-.5-.7z"
+                />
+              </svg>
+              <span>በቴሌግራም ፎቶ ይላኩ</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Personalized Guest QR Pass -->
+        <div
+          class="bg-white rounded-3xl border border-champagne/35 shadow-soft p-6 sm:p-8 lg:p-10 flex flex-col items-center justify-between text-center"
+        >
+          <div class="w-full">
+            <p
+              class="font-ethiopic text-xs uppercase tracking-[0.2em] text-champagneDark font-semibold"
+            >
+              የእርስዎ የመግቢያ ካርድ &bull; YOUR ENTRY PASS
+            </p>
+            <h3
+              id="pass-guest-name"
+              class="font-serif text-2xl sm:text-3xl font-semibold text-charcoal mt-1 break-words"
+            >
+              Haymanot
+            </h3>
+            <p class="font-ethiopic text-xs sm:text-sm text-muted mt-0.5">
+              የእንግዳ መለያ (ID):
+              <strong id="pass-guest-id" class="font-sans text-charcoal"
+                >G245</strong
+              >
+            </p>
+
+            <!-- QR Code Box -->
+            <div
+              class="mt-5 mb-5 inline-flex flex-col items-center p-4 rounded-2xl bg-ivory border border-champagne/25"
+            >
+              <div
+                id="guest-qr-code"
+                class="min-w-[164px] min-h-[164px] flex items-center justify-center"
+              ></div>
+            </div>
+          </div>
+
+          <div class="w-full flex flex-col sm:flex-row gap-3">
+            <button
+              id="download-pass-btn"
+              type="button"
+              class="font-ethiopic flex-1 min-h-[48px] px-5 py-3 rounded-2xl bg-champagne hover:bg-champagneDark text-white font-medium text-sm transition cursor-pointer"
+            >
+              ካርዱን ያውርዱ (PNG)
+            </button>
+            <button
+              id="copy-invite-link-btn"
+              type="button"
+              class="font-ethiopic flex-1 min-h-[48px] px-5 py-3 rounded-2xl border border-champagne/35 text-charcoal hover:bg-cream font-medium text-sm transition cursor-pointer"
+            >
+              ሊንኩን ይቅዱ
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer
+      class="mt-16 border-t border-champagne/20 bg-white/60 py-10 px-4 text-center"
+    >
+      <p
+        id="footer-couple"
+        class="font-ethiopic text-2xl text-champagneDark font-semibold"
+      >
+        ይትባረክ እና ሃና
+      </p>
+      <p class="font-ethiopic text-xs sm:text-sm text-muted mt-1">
+        እግዚአብሔር ይባርክዎ &bull; Thank you for celebrating with us
+      </p>
+    </footer>
+
+    <!-- 4. GALLERY LIGHTBOX MODAL -->
+    <div
+      id="lightbox-modal"
+      class="fixed inset-0 z-50 hidden bg-charcoal/90 backdrop-blur-sm flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Photo viewer"
+    >
+      <button
+        id="lightbox-close"
+        type="button"
+        aria-label="Close photo"
+        class="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-2xl transition cursor-pointer"
+      >
+        &times;
+      </button>
+      <button
+        id="lightbox-prev"
+        type="button"
+        aria-label="Previous photo"
+        class="absolute left-3 sm:left-6 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xl transition cursor-pointer"
+      >
+        &#8249;
+      </button>
+      <div class="max-w-4xl w-full flex flex-col items-center">
+        <img
+          id="lightbox-img"
+          src=""
+          alt="Expanded gallery moment"
+          class="max-h-[78dvh] max-w-full rounded-2xl shadow-2xl object-contain"
+        />
+        <p
+          id="lightbox-caption"
+          class="text-white/85 text-sm mt-3 text-center"
+        ></p>
+      </div>
+      <button
+        id="lightbox-next"
+        type="button"
+        aria-label="Next photo"
+        class="absolute right-3 sm:right-6 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xl transition cursor-pointer"
+      >
+        &#8250;
+      </button>
+    </div>
+
+    <!-- 5. FLOATING CUSTOMIZE BUTTON & DRAWER -->
+    <button
+      id="open-drawer-btn"
+      type="button"
+      class="font-ethiopic fixed bottom-5 right-5 z-40 min-h-[48px] px-4 sm:px-5 py-3 rounded-full bg-charcoal hover:bg-charcoal/90 text-white text-xs sm:text-sm font-medium shadow-lg flex items-center gap-2 transition cursor-pointer"
+    >
+      <svg
+        class="w-4 h-4 text-champagne"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M12 6V4m0 16v-2m8-6h-2M6 12H4m13.66-5.66l-1.42 1.42M7.76 16.24l-1.42 1.42m0-11.32l1.42 1.42m8.48 8.48l1.42 1.42"
+        />
+      </svg>
+      <span>አስተካክል</span>
+    </button>
+
+    <!-- Drawer Backdrop -->
+    <div
+      id="drawer-backdrop"
+      class="fixed inset-0 z-40 hidden bg-charcoal/40 backdrop-blur-[2px]"
+    ></div>
+
+    <!-- Customize & Export Drawer -->
+    <aside
+      id="customize-drawer"
+      class="fixed top-0 right-0 z-50 h-[100dvh] w-full max-w-md bg-white shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col"
+    >
+      <div
+        class="flex items-center justify-between px-6 py-4 border-b border-champagne/20"
+      >
+        <div>
+          <h2 class="font-ethiopic text-xl font-semibold text-charcoal">
+            ጥሪውን ያስተካክሉ
+          </h2>
+          <p class="text-xs text-muted">
+            Customize details &amp; export separated folders
+          </p>
+        </div>
+        <button
+          id="close-drawer-btn"
+          type="button"
+          aria-label="Close customize panel"
+          class="w-11 h-11 rounded-full hover:bg-cream text-charcoal text-2xl flex items-center justify-center cursor-pointer"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+        <div>
+          <label
+            for="input-couple-am"
+            class="font-ethiopic block text-xs font-semibold text-muted mb-1"
+            >የሙሽሮቹ ስም (በአማርኛ)</label
+          >
+          <input
+            id="input-couple-am"
+            type="text"
+            class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 font-ethiopic text-sm focus:outline-none focus:border-champagne"
+          />
+        </div>
+        <div>
+          <label
+            for="input-couple-en"
+            class="font-ethiopic block text-xs font-semibold text-muted mb-1"
+            >የሙሽሮቹ ስም (English)</label
+          >
+          <input
+            id="input-couple-en"
+            type="text"
+            class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne"
+          />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label
+              for="input-monogram"
+              class="font-ethiopic block text-xs font-semibold text-muted mb-1"
+              >ምልክት (Monogram)</label
+            >
+            <input
+              id="input-monogram"
+              type="text"
+              class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 font-ethiopic text-sm focus:outline-none focus:border-champagne"
+            />
+          </div>
+          <div>
+            <label
+              for="input-date"
+              class="font-ethiopic block text-xs font-semibold text-muted mb-1"
+              >የሠርጉ ቀን (Date)</label
+            >
+            <input
+              id="input-date"
+              type="date"
+              class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne"
+            />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label
+              for="input-guest-name"
+              class="font-ethiopic block text-xs font-semibold text-muted mb-1"
+              >የእንግዳ ስም (?nm=)</label
+            >
+            <input
+              id="input-guest-name"
+              type="text"
+              class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne"
+            />
+          </div>
+          <div>
+            <label
+              for="input-guest-id"
+              class="font-ethiopic block text-xs font-semibold text-muted mb-1"
+              >የእንግዳ መለያ (?id=)</label
+            >
+            <input
+              id="input-guest-id"
+              type="text"
+              class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne"
+            />
+          </div>
+        </div>
+        <div>
+          <label
+            for="input-telegram"
+            class="font-ethiopic block text-xs font-semibold text-muted mb-1"
+            >የቴሌግራም ፎቶ ሊንክ</label
+          >
+          <input
+            id="input-telegram"
+            type="url"
+            class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne"
+          />
+        </div>
+
+        <button
+          id="apply-custom-btn"
+          type="button"
+          class="font-ethiopic w-full min-h-[46px] rounded-xl bg-champagne hover:bg-champagneDark text-white font-medium text-sm transition cursor-pointer"
+        >
+          ለውጦችን ተግብር
+        </button>
+
+        <div class="pt-4 border-t border-champagne/20 space-y-2.5">
+          <p class="font-ethiopic text-xs font-semibold text-sage">
+            ፋይሎችን ለብቻ አውርድ (Export Folders)
+          </p>
+          <p class="font-ethiopic text-xs text-muted leading-relaxed">
+            <code class="text-charcoal font-sans">index.html</code>፣
+            <code class="text-charcoal font-sans">css/styles.css</code>፣
+            <code class="text-charcoal font-sans">js/script.js</code> እና
+            <code class="text-charcoal font-sans">images/</code> የያዘ ዚፕ ያውርዱ።
+          </p>
+          <button
+            id="export-zip-btn"
+            type="button"
+            class="font-ethiopic w-full min-h-[48px] px-4 py-3 rounded-xl bg-charcoal hover:bg-charcoal/90 text-white font-medium text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+          >
+            <svg
+              class="w-4 h-4 text-champagne"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"
+              />
+            </svg>
+            <span>ፕሮጀክቱን አውርድ (.zip)</span>
+          </button>
+        </div>
+      </div>
+      <div
+        class="safe-bottom px-6 py-3 border-t border-champagne/15 bg-ivory/60 text-center text-[11px] text-muted"
+      >
+        <span class="font-ethiopic">ማስታወሻ፡ ሊንክ ሲልኩ</span>
+        <code>?id=G245&amp;nm=Haymanot</code>
+        <span class="font-ethiopic">ይጠቀሙ</span>
+      </div>
+    </aside>
+
+    <!-- TOAST NOTIFICATION (Replaces alert) -->
+    <div
+      id="toast-box"
+      role="status"
+      aria-live="polite"
+      class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-charcoal text-white text-xs sm:text-sm font-medium shadow-xl opacity-0 pointer-events-none transition-opacity duration-300"
+    ></div>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 3: JAVASCRIPT (Exported to js/script.js)                    -->
+    <!-- =================================================================== -->
+    <script id="main-script-block">
+      (function () {
+        "use strict";
+
+        // -----------------------------------------------------------------
+        // 1. APPLICATION STATE & URL QUERY PARSING (?id=...&nm=...)
+        // -----------------------------------------------------------------
+        const urlParams = new URLSearchParams(window.location.search);
+
+        const state = {
+          coupleAm: "ይትባረክ እና ሃና",
+          coupleEn: "YETBAREK & HANA",
+          monogram: "ይ & ሃ",
+          weddingDateISO: "2027-01-10", // Sunday, January 10, 2027 (ጥር 2, 2019 E.C.)
+          guestName: (urlParams.get("nm") || "Haymanot").trim(),
+          guestId: (urlParams.get("id") || "G245").trim(),
+          telegramUrl: "https://t.me/",
+          heroImageUrl: "images/1.jpeg",
+          heroFile: null,
+          galleryFiles: [],
+          countdownTimer: null,
+          lightboxIndex: 0,
+        };
+
+        // Ethiopian Calendar Month & Weekday Names
+        const ET_MONTHS = [
+          "መስከረም",
+          "ጥቅምት",
+          "ኅዳር",
+          "ታኅሣሥ",
+          "ጥር",
+          "የካቲት",
+          "መጋቢት",
+          "ሚያዝያ",
+          "ግንቦት",
+          "ሰኔ",
+          "ሐምሌ",
+          "ነሐሴ",
+          "ጳጉሜን",
+        ];
+
+        const EN_MONTHS = [
+          "January",
+          "February",
+          "March",
+          "April",
+          "May",
+          "June",
+          "July",
+          "August",
+          "September",
+          "October",
+          "November",
+          "December",
+        ];
+
+        // Remaining 2 wedding photos for the Gallery (1.jpeg is featured in the Hero section)
+        let GALLERY_IMAGES = [
+          {
+            url: "../image/3.jpeg",
+            fallbackUrl: "../images/3.jpeg",
+            filename: "3.jpeg",
+            caption: "ውብ የባህል ልብስ እና ፈገግታ • Traditional elegance together",
+          },
+          {
+            url: "../image/4.jpeg",
+            fallbackUrl: "../images/4.jpeg",
+            filename: "4.jpeg",
+            caption:
+              "በቤተ ክርስቲያን በረከት እና ቃል ኪዳን • Church blessing in golden kaba",
+          },
+        ];
+
+        // -----------------------------------------------------------------
+        // 2. UTILITY HELPERS (Toast, Clipboard, Ethiopian Calendar Math)
+        // -----------------------------------------------------------------
+        let toastTimeout = null;
+        function showToast(message) {
+          const toast = document.getElementById("toast-box");
+          if (!toast) return;
+          toast.textContent = message;
+          toast.classList.remove("opacity-0");
+          toast.classList.add("opacity-100");
+          clearTimeout(toastTimeout);
+          toastTimeout = setTimeout(() => {
+            toast.classList.remove("opacity-100");
+            toast.classList.add("opacity-0");
+          }, 2600);
+        }
+
+        // Clipboard helper using document.execCommand('copy') for iframe compatibility
+        function copyTextToClipboard(text, successMsg) {
+          try {
+            const tempInput = document.createElement("textarea");
+            tempInput.value = text;
+            tempInput.setAttribute("readonly", "");
+            tempInput.style.position = "fixed";
+            tempInput.style.left = "-9999px";
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+            showToast(successMsg || "Copied to clipboard!");
+          } catch (err) {
+            showToast("Unable to copy automatically.");
+          }
+        }
+
+        // Convert Gregorian (year, month 1-12, day) to Ethiopian Calendar via Julian Day Number
+        function gregorianToEthiopian(gYear, gMonth, gDay) {
+          const a = Math.floor((14 - gMonth) / 12);
+          const y = gYear + 4800 - a;
+          const m = gMonth + 12 * a - 3;
+          const jdn =
+            gDay +
+            Math.floor((153 * m + 2) / 5) +
+            365 * y +
+            Math.floor(y / 4) -
+            Math.floor(y / 100) +
+            Math.floor(y / 400) -
+            32045;
+
+          const r = (jdn - 1723856) % 1461;
+          const n = (r % 365) + 365 * Math.floor(r / 1460);
+          const etYear =
+            4 * Math.floor((jdn - 1723856) / 1461) +
+            Math.floor(r / 365) -
+            Math.floor(r / 1460);
+          const etMonth = Math.floor(n / 30) + 1;
+          const etDay = (n % 30) + 1;
+
+          return {
+            year: etYear,
+            month: etMonth,
+            day: etDay,
+            monthName: ET_MONTHS[etMonth - 1] || "",
+          };
+        }
+
+        function parseISODate(isoStr) {
+          const parts = (isoStr || "2027-01-10").split("-").map(Number);
+          return {
+            year: parts[0] || 2027,
+            month: parts[1] || 1,
+            day: parts[2] || 10,
+          };
+        }
+
+        // -----------------------------------------------------------------
+        // 3. RENDER UI SECTIONS
+        // -----------------------------------------------------------------
+        function renderCoupleAndGuestInfo() {
+          const { year, month, day } = parseISODate(state.weddingDateISO);
+          const et = gregorianToEthiopian(year, month, day);
+          const enMonthName = EN_MONTHS[month - 1];
+          const etDateStr = `${et.monthName} ${et.day}, ${et.year}`;
+          const enDateStr = `${enMonthName.toUpperCase()} ${day}, ${year}`;
+
+          const setText = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+          };
+
+          setText("cover-monogram", state.monogram);
+          setText("nav-monogram", state.monogram);
+          setText("cover-couple-am", state.coupleAm);
+          setText("cover-couple-en", state.coupleEn);
+          setText("hero-couple-am", state.coupleAm);
+          setText("hero-couple-en", state.coupleEn);
+          setText("footer-couple", state.coupleAm);
+
+          setText("cover-guest-name", state.guestName);
+          setText("cover-guest-id", state.guestId);
+          setText("pass-guest-name", state.guestName);
+          setText("pass-guest-id", state.guestId);
+
+          setText("hero-photo-date", `${etDateStr} • ${enDateStr}`);
+
+          const heroBanner = document.getElementById("hero-date-banner");
+          if (heroBanner) {
+            heroBanner.innerHTML = `<span class="font-ethiopic text-champagneDark font-semibold">${etDateStr}</span><span class="mx-2 text-champagne">|</span><span>${enDateStr}</span>`;
+          }
+
+          const tgLink = document.getElementById("telegram-share-link");
+          if (tgLink) tgLink.href = state.telegramUrl || "https://t.me/";
+        }
+
+        // Live Countdown Timer with null-safe checks & try/catch
+        function startCountdown() {
+          try {
+            if (state.countdownTimer) {
+              clearInterval(state.countdownTimer);
+            }
+
+            const daysEl = document.getElementById("cd-days");
+            const hoursEl = document.getElementById("cd-hours");
+            const minsEl = document.getElementById("cd-mins");
+            const secsEl = document.getElementById("cd-secs");
+            const statusEl = document.getElementById("countdown-status");
+
+            if (!daysEl || !hoursEl || !minsEl || !secsEl) return;
+
+            const { year, month, day } = parseISODate(state.weddingDateISO);
+            // 09:00 AM EAT (UTC+3)
+            const targetTime = new Date(
+              Date.UTC(year, month - 1, day, 6, 0, 0),
+            ).getTime();
+
+            const updateTick = () => {
+              const now = Date.now();
+              const diff = targetTime - now;
+
+              if (diff <= 0) {
+                daysEl.textContent = "00";
+                hoursEl.textContent = "00";
+                minsEl.textContent = "00";
+                secsEl.textContent = "00";
+                if (statusEl) {
+                  statusEl.textContent =
+                    "Today is the celebration! / እንኳን ለዚህ ቀን አደረሰን!";
+                  statusEl.classList.remove("hidden");
+                }
+                clearInterval(state.countdownTimer);
+                return;
+              }
+
+              if (statusEl) statusEl.classList.add("hidden");
+
+              const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+              const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+              const m = Math.floor((diff / (1000 * 60)) % 60);
+              const s = Math.floor((diff / 1000) % 60);
+
+              daysEl.textContent = String(d).padStart(2, "0");
+              hoursEl.textContent = String(h).padStart(2, "0");
+              minsEl.textContent = String(m).padStart(2, "0");
+              secsEl.textContent = String(s).padStart(2, "0");
+            };
+
+            updateTick();
+            state.countdownTimer = setInterval(updateTick, 1000);
+          } catch (err) {
+            console.error("Countdown error:", err);
+          }
+        }
+
+        // Dual Ethiopian & Gregorian Calendar Renderer
+        function renderCalendar() {
+          const grid = document.getElementById("calendar-days-grid");
+          const headerLabel = document.getElementById("calendar-header-label");
+          const subtitle = document.getElementById("calendar-subtitle");
+          if (!grid) return;
+
+          const {
+            year,
+            month,
+            day: weddingDay,
+          } = parseISODate(state.weddingDateISO);
+          const etWedding = gregorianToEthiopian(year, month, weddingDay);
+          const enMonthName = EN_MONTHS[month - 1];
+
+          if (headerLabel)
+            headerLabel.textContent = `${etWedding.monthName} ${etWedding.year}`;
+          if (subtitle)
+            subtitle.textContent = `${etWedding.monthName} ${etWedding.year} • ${enMonthName} ${year}`;
+
+          const firstDayOfWeek = new Date(year, month - 1, 1).getDay();
+          const totalDays = new Date(year, month, 0).getDate();
+
+          grid.innerHTML = "";
+
+          // Empty leading cells
+          for (let i = 0; i < firstDayOfWeek; i++) {
+            const emptyCell = document.createElement("div");
+            grid.appendChild(emptyCell);
+          }
+
+          // Populate month days with Ethiopian day primary on top and Gregorian below
+          for (let d = 1; d <= totalDays; d++) {
+            const etDate = gregorianToEthiopian(year, month, d);
+            const isWeddingDay = d === weddingDay;
+
+            const cell = document.createElement("div");
+            cell.className = isWeddingDay
+              ? "rounded-xl py-2 px-1 bg-champagne text-white shadow-md ring-2 ring-champagne/40 flex flex-col items-center justify-center"
+              : "rounded-xl py-2 px-1 bg-ivory/80 border border-champagne/15 text-charcoal flex flex-col items-center justify-center";
+
+            cell.innerHTML = `
+                        <span class="text-xs sm:text-sm font-ethiopic font-semibold leading-tight ${isWeddingDay ? "text-white" : "text-champagneDark"}">${etDate.day}</span>
+                        <span class="text-[10px] sm:text-[11px] leading-tight ${isWeddingDay ? "text-white/85" : "text-muted"}">${d}</span>
+                    `;
+            grid.appendChild(cell);
+          }
+        }
+
+        // Personalized Guest QR Code Renderer
+        function renderGuestQRCode() {
+          try {
+            const qrContainer = document.getElementById("guest-qr-code");
+            if (!qrContainer) return;
+
+            qrContainer.innerHTML = "";
+            const payload = `WEDDING-PASS|COUPLE:${state.coupleEn}|ID:${state.guestId}|GUEST:${state.guestName}|DATE:${state.weddingDateISO}`;
+
+            if (typeof QRCode !== "undefined") {
+              new QRCode(qrContainer, {
+                text: payload,
+                width: 164,
+                height: 164,
+                colorDark: "#2E2A26",
+                colorLight: "#FAF7F2",
+                correctLevel: QRCode.CorrectLevel.M,
+              });
+            } else {
+              qrContainer.textContent = `ID: ${state.guestId}`;
+            }
+          } catch (err) {
+            console.error("QR generation error:", err);
+          }
+        }
+
+        // Downloadable PNG Guest Pass via Canvas
+        function downloadGuestPassPNG() {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = 720;
+            canvas.height = 960;
+            const ctx = canvas.getContext("2d");
+
+            // Background
+            ctx.fillStyle = "#FAF7F2";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Gold Outer Border
+            ctx.strokeStyle = "#C6A46C";
+            ctx.lineWidth = 6;
+            ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+
+            // Inner White Card
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(54, 54, canvas.width - 108, canvas.height - 108);
+
+            // Text Details
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#7D8F7B";
+            ctx.font = "600 20px sans-serif";
+            ctx.fillText("OFFICIAL WEDDING GUEST PASS", canvas.width / 2, 130);
+
+            ctx.fillStyle = "#2E2A26";
+            ctx.font = "700 44px Georgia, serif";
+            ctx.fillText(state.coupleEn, canvas.width / 2, 200);
+
+            const { year, month, day } = parseISODate(state.weddingDateISO);
+            ctx.fillStyle = "#A8864D";
+            ctx.font = "500 22px sans-serif";
+            ctx.fillText(
+              `${EN_MONTHS[month - 1].toUpperCase()} ${day}, ${year}`,
+              canvas.width / 2,
+              245,
+            );
+
+            ctx.fillStyle = "#6E665E";
+            ctx.font = "500 18px sans-serif";
+            ctx.fillText("HONORED GUEST", canvas.width / 2, 330);
+
+            ctx.fillStyle = "#2E2A26";
+            ctx.font = "700 40px Georgia, serif";
+            ctx.fillText(state.guestName, canvas.width / 2, 382);
+
+            ctx.fillStyle = "#A8864D";
+            ctx.font = "600 22px sans-serif";
+            ctx.fillText(`Guest ID: ${state.guestId}`, canvas.width / 2, 425);
+
+            // Draw QR code from DOM canvas/image
+            const qrContainer = document.getElementById("guest-qr-code");
+            const qrCanvas = qrContainer
+              ? qrContainer.querySelector("canvas")
+              : null;
+            const qrImg = qrContainer ? qrContainer.querySelector("img") : null;
+
+            const finishDownload = () => {
+              ctx.fillStyle = "#6E665E";
+              ctx.font = "400 18px sans-serif";
+              ctx.fillText(
+                "East West | Gofa Mebrat, Addis Ababa",
+                canvas.width / 2,
+                830,
+              );
+
+              const link = document.createElement("a");
+              link.download = `Wedding-Pass-${state.guestId}.png`;
+              link.href = canvas.toDataURL("image/png");
+              link.click();
+              showToast("Guest Pass downloaded!");
+            };
+
+            if (qrCanvas) {
+              ctx.drawImage(qrCanvas, (canvas.width - 280) / 2, 470, 280, 280);
+              finishDownload();
+            } else if (qrImg && qrImg.complete) {
+              ctx.drawImage(qrImg, (canvas.width - 280) / 2, 470, 280, 280);
+              finishDownload();
+            } else {
+              finishDownload();
+            }
+          } catch (err) {
+            showToast("Could not generate pass image.");
+          }
+        }
+
+        // -----------------------------------------------------------------
+        // 4. GALLERY & LIGHTBOX (Click, Keyboard & Touch Swipe)
+        // -----------------------------------------------------------------
+        function renderGallery() {
+          const grid = document.getElementById("gallery-grid");
+          if (!grid) return;
+
+          grid.innerHTML = "";
+          GALLERY_IMAGES.forEach((item, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className =
+              "group relative aspect-[4/5] rounded-2xl overflow-hidden bg-cream border border-champagne/20 shadow-card focus:outline-none focus:ring-2 focus:ring-champagne cursor-pointer";
+            btn.setAttribute(
+              "aria-label",
+              `View photo ${idx + 1}: ${item.caption}`,
+            );
+            btn.innerHTML = `
+                        <img
+                            src="${item.url}"
+                            data-fallback="${item.fallbackUrl}"
+                            onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.fallback;}else{this.onerror=null;this.src='https://placehold.co/600x750/F4EFE6/A8864D?text=${encodeURIComponent(item.filename || "Photo " + (idx + 1))}';}"
+                            alt="${item.caption}"
+                            loading="lazy"
+                            class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                        >
+                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-charcoal/60 via-charcoal/15 to-transparent p-3 text-left">
+                            <p class="font-ethiopic text-xs text-white/95 line-clamp-2">${item.caption}</p>
+                        </div>
+                    `;
+            btn.addEventListener("click", () => openLightbox(idx));
+            grid.appendChild(btn);
+          });
+        }
+
+        function openLightbox(index) {
+          state.lightboxIndex =
+            (index + GALLERY_IMAGES.length) % GALLERY_IMAGES.length;
+          const modal = document.getElementById("lightbox-modal");
+          const img = document.getElementById("lightbox-img");
+          const caption = document.getElementById("lightbox-caption");
+          if (!modal || !img) return;
+
+          const current = GALLERY_IMAGES[state.lightboxIndex];
+          delete img.dataset.tried;
+          img.onerror = function () {
+            if (!this.dataset.tried && current.fallbackUrl) {
+              this.dataset.tried = "1";
+              this.src = current.fallbackUrl;
+            } else {
+              this.onerror = null;
+              this.src = `https://placehold.co/800x1000/F4EFE6/A8864D?text=${encodeURIComponent(current.filename || "Photo " + (state.lightboxIndex + 1))}`;
+            }
+          };
+          img.src = current.url;
+          img.alt = current.caption;
+          if (caption)
+            caption.textContent = `${current.caption} (${state.lightboxIndex + 1} / ${GALLERY_IMAGES.length})`;
+
+          modal.classList.remove("hidden");
+          document.body.style.overflow = "hidden";
+        }
+
+        function closeLightbox() {
+          const modal = document.getElementById("lightbox-modal");
+          if (modal) modal.classList.add("hidden");
+          document.body.style.overflow = "";
+        }
+
+        function bindLightboxEvents() {
+          const modal = document.getElementById("lightbox-modal");
+          const closeBtn = document.getElementById("lightbox-close");
+          const prevBtn = document.getElementById("lightbox-prev");
+          const nextBtn = document.getElementById("lightbox-next");
+
+          if (closeBtn) closeBtn.addEventListener("click", closeLightbox);
+          if (prevBtn)
+            prevBtn.addEventListener("click", () =>
+              openLightbox(state.lightboxIndex - 1),
+            );
+          if (nextBtn)
+            nextBtn.addEventListener("click", () =>
+              openLightbox(state.lightboxIndex + 1),
+            );
+
+          if (modal) {
+            modal.addEventListener("click", (e) => {
+              if (e.target === modal) closeLightbox();
+            });
+
+            // Touch swipe support
+            let touchStartX = 0;
+            modal.addEventListener(
+              "touchstart",
+              (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+              },
+              { passive: true },
+            );
+
+            modal.addEventListener(
+              "touchend",
+              (e) => {
+                const diffX = e.changedTouches[0].screenX - touchStartX;
+                if (Math.abs(diffX) > 45) {
+                  openLightbox(
+                    diffX < 0
+                      ? state.lightboxIndex + 1
+                      : state.lightboxIndex - 1,
+                  );
+                }
+              },
+              { passive: true },
+            );
+          }
+
+          // Keyboard navigation
+          document.addEventListener("keydown", (e) => {
+            if (!modal || modal.classList.contains("hidden")) return;
+            if (e.key === "Escape") closeLightbox();
+            if (e.key === "ArrowLeft") openLightbox(state.lightboxIndex - 1);
+            if (e.key === "ArrowRight") openLightbox(state.lightboxIndex + 1);
+          });
+        }
+
+        // -----------------------------------------------------------------
+        // 5. CUSTOMIZE DRAWER & SEPARATED FOLDER (.ZIP) EXPORTER
+        // -----------------------------------------------------------------
+        function populateDrawerInputs() {
+          const setVal = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.value = val;
+          };
+          setVal("input-couple-am", state.coupleAm);
+          setVal("input-couple-en", state.coupleEn);
+          setVal("input-monogram", state.monogram);
+          setVal("input-date", state.weddingDateISO);
+          setVal("input-guest-name", state.guestName);
+          setVal("input-guest-id", state.guestId);
+          setVal("input-telegram", state.telegramUrl);
+        }
+
+        function toggleDrawer(open) {
+          const drawer = document.getElementById("customize-drawer");
+          const backdrop = document.getElementById("drawer-backdrop");
+          if (!drawer || !backdrop) return;
+
+          if (open) {
+            populateDrawerInputs();
+            backdrop.classList.remove("hidden");
+            drawer.classList.remove("translate-x-full");
+          } else {
+            backdrop.classList.add("hidden");
+            drawer.classList.add("translate-x-full");
+          }
+        }
+
+        async function exportSeparatedZipProject() {
+          try {
+            if (typeof JSZip === "undefined") {
+              showToast("JSZip library not loaded.");
+              return;
+            }
+
+            const zip = new JSZip();
+            const root = zip.folder("wedding-invitation");
+            const cssFolder = root.folder("css");
+            const jsFolder = root.folder("js");
+            const imagesFolder = root.folder("images");
+
+            // Include any photos loaded via the file picker, plus a helpful README
+            if (state.heroFile) {
+              imagesFolder.file(state.heroFile.name, state.heroFile);
+            }
+            if (state.galleryFiles && state.galleryFiles.length > 0) {
+              state.galleryFiles.forEach((file) => {
+                imagesFolder.file(file.name, file);
+              });
+            }
+            imagesFolder.file(
+              "README.txt",
+              "Place your wedding photos named 1.jpeg, 3.jpeg, and 4.jpeg inside this images/ folder so index.html displays them automatically.\n",
+            );
+
+            const cssContent = (
+              document.getElementById("custom-styles-block")?.textContent || ""
+            ).trim();
+            const tailwindConfigContent = (
+              document.getElementById("tailwind-config-block")?.textContent ||
+              ""
+            ).trim();
+            const mainScriptContent = (
+              document.getElementById("main-script-block")?.textContent || ""
+            ).trim();
+
+            // Build clean HTML pointing to external css/ and js/ files
+            const docClone = document.documentElement.cloneNode(true);
+            const heroClone = docClone.querySelector("#hero-couple-img");
+            if (heroClone) {
+              heroClone.setAttribute(
+                "src",
+                state.heroFile
+                  ? `images/${state.heroFile.name}`
+                  : "images/1.jpeg",
+              );
+            }
+            const styleEl = docClone.querySelector("#custom-styles-block");
+            if (styleEl) {
+              const linkEl = document.createElement("link");
+              linkEl.rel = "stylesheet";
+              linkEl.href = "css/styles.css";
+              styleEl.replaceWith(linkEl);
+            }
+
+            const twEl = docClone.querySelector("#tailwind-config-block");
+            if (twEl) {
+              const s = document.createElement("script");
+              s.src = "js/tailwind-config.js";
+              twEl.replaceWith(s);
+            }
+
+            const mainEl = docClone.querySelector("#main-script-block");
+            if (mainEl) {
+              const s = document.createElement("script");
+              s.src = "js/script.js";
+              s.defer = true;
+              mainEl.replaceWith(s);
+            }
+
+            // Reset cover to visible in exported HTML
+            const coverClone = docClone.querySelector("#opening-cover");
+            if (coverClone) coverClone.classList.remove("is-opened");
+
+            const cleanHtml = "<!DOCTYPE html>\n" + docClone.outerHTML;
+
+            root.file("index.html", cleanHtml);
+            cssFolder.file("styles.css", cssContent);
+            jsFolder.file("tailwind-config.js", tailwindConfigContent);
+            jsFolder.file("script.js", mainScriptContent);
+
+            const blob = await zip.generateAsync({ type: "blob" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "wedding-invitation-project.zip";
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+            showToast("Separated project (.zip) downloaded!");
+          } catch (err) {
+            console.error("Zip export error:", err);
+            showToast("Could not export project zip.");
+          }
+        }
+
+        // -----------------------------------------------------------------
+        // 6. SCROLL REVEAL & INITIALIZATION
+        // -----------------------------------------------------------------
+        function initScrollReveal() {
+          const elements = document.querySelectorAll(".reveal");
+          if ("IntersectionObserver" in window) {
+            const observer = new IntersectionObserver(
+              (entries) => {
+                entries.forEach((entry) => {
+                  if (entry.isIntersecting) {
+                    entry.target.classList.add("visible");
+                    observer.unobserve(entry.target);
+                  }
+                });
+              },
+              { threshold: 0.1 },
+            );
+            elements.forEach((el) => observer.observe(el));
+          } else {
+            elements.forEach((el) => el.classList.add("visible"));
+          }
+        }
+
+        function bindEvents() {
+          // Open Cover on Touch/Click Anywhere on the First Page (or Enter/Space key)
+          const cover = document.getElementById("opening-cover");
+          if (cover) {
+            const openInvitation = () => {
+              cover.classList.add("is-opened");
+            };
+
+            cover.addEventListener("click", openInvitation);
+            cover.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openInvitation();
+              }
+            });
+          }
+
+          // Venue Address Copy Buttons
+          document.querySelectorAll(".copy-addr-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const addr = btn.getAttribute("data-copy") || "";
+              copyTextToClipboard(addr, "አድራሻው ተቀድቷል! (Address copied)");
+            });
+          });
+
+          // Download Pass & Copy Personalized Link
+          const dlPassBtn = document.getElementById("download-pass-btn");
+          if (dlPassBtn)
+            dlPassBtn.addEventListener("click", downloadGuestPassPNG);
+
+          const copyLinkBtn = document.getElementById("copy-invite-link-btn");
+          if (copyLinkBtn) {
+            copyLinkBtn.addEventListener("click", () => {
+              const base = `${window.location.origin}${window.location.pathname}`;
+              const shareUrl = `${base}?id=${encodeURIComponent(state.guestId)}&nm=${encodeURIComponent(state.guestName)}`;
+              copyTextToClipboard(
+                shareUrl,
+                "የጥሪ ሊንኩ ተቀድቷል! (Invite link copied)",
+              );
+            });
+          }
+
+          // Customize Drawer Controls
+          const openDrawerBtn = document.getElementById("open-drawer-btn");
+          const closeDrawerBtn = document.getElementById("close-drawer-btn");
+          const backdrop = document.getElementById("drawer-backdrop");
+          if (openDrawerBtn)
+            openDrawerBtn.addEventListener("click", () => toggleDrawer(true));
+          if (closeDrawerBtn)
+            closeDrawerBtn.addEventListener("click", () => toggleDrawer(false));
+          if (backdrop)
+            backdrop.addEventListener("click", () => toggleDrawer(false));
+
+          // Apply Custom Edits
+          const applyBtn = document.getElementById("apply-custom-btn");
+          if (applyBtn) {
+            applyBtn.addEventListener("click", () => {
+              state.coupleAm =
+                document.getElementById("input-couple-am")?.value.trim() ||
+                state.coupleAm;
+              state.coupleEn =
+                document.getElementById("input-couple-en")?.value.trim() ||
+                state.coupleEn;
+              state.monogram =
+                document.getElementById("input-monogram")?.value.trim() ||
+                state.monogram;
+              state.weddingDateISO =
+                document.getElementById("input-date")?.value ||
+                state.weddingDateISO;
+              state.guestName =
+                document.getElementById("input-guest-name")?.value.trim() ||
+                state.guestName;
+              state.guestId =
+                document.getElementById("input-guest-id")?.value.trim() ||
+                state.guestId;
+              state.telegramUrl =
+                document.getElementById("input-telegram")?.value.trim() ||
+                state.telegramUrl;
+
+              renderCoupleAndGuestInfo();
+              renderCalendar();
+              renderGuestQRCode();
+              startCountdown();
+              toggleDrawer(false);
+              showToast("ለውጦቹ ተተግብረዋል! (Changes applied)");
+            });
+          }
+
+          // Export Separated Project (.zip)
+          const exportBtn = document.getElementById("export-zip-btn");
+          if (exportBtn)
+            exportBtn.addEventListener("click", exportSeparatedZipProject);
+        }
+
+        // Initialize everything once DOM is ready
+        function initApp() {
+          renderCoupleAndGuestInfo();
+          renderCalendar();
+          renderGallery();
+          renderGuestQRCode();
+          startCountdown();
+          bindEvents();
+          bindLightboxEvents();
+          initScrollReveal();
+        }
+
+        if (document.readyState === "loading") {
+          window.addEventListener("DOMContentLoaded", initApp);
+        } else {
+          initApp();
+        }
+      })();
+    </script>
+  </body>
+</html>
