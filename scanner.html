@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+
+<html lang="am">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+    <title>የመግቢያ QR ስካነር | ይትባረክ እና ሃና</title>
+
+
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Ethiopic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+
+
+    <!-- Tailwind CSS & html5-qrcode Camera Scanner Library -->
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+
+
+    <script>
+
+        tailwind.config = {
+
+            theme: {
+
+                extend: {
+
+                    colors: {
+
+                        ivory: '#FAF7F2',
+
+                        cream: '#F4EFE6',
+
+                        champagne: '#C6A46C',
+
+                        champagneDark: '#A8864D',
+
+                        sage: '#7D8F7B',
+
+                        charcoal: '#2E2A26',
+
+                        muted: '#6E665E'
+
+                    },
+
+                    fontFamily: {
+
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+
+                        ethiopic: ['"Noto Serif Ethiopic"', 'serif']
+
+                    }
+
+                }
+
+            }
+
+        };
+
+    </script>
+
+
+
+    <style>
+
+        html, body {
+
+            background-color: #FAF7F2;
+
+            color: #2E2A26;
+
+            -webkit-tap-highlight-color: transparent;
+
+        }
+
+        #qr-reader video {
+
+            border-radius: 1rem;
+
+            object-fit: cover;
+
+        }
+
+        #qr-reader__dashboard_section_csr button,
+
+        #qr-reader__dashboard_section_swaplink {
+
+            display: none !important;
+
+        }
+
+    </style>
+
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+
+
+    <!-- Top Header -->
+
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-champagne/25 px-4 py-3">
+
+        <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
+
+            <div>
+
+                <h1 class="font-ethiopic text-base sm:text-lg font-bold text-charcoal leading-tight">
+
+                    የመግቢያ QR ስካነር
+
+                </h1>
+
+                <p class="text-[11px] text-muted">Yetbarek &amp; Hana &bull; Scan-Once Check-In</p>
+
+            </div>
+
+            <div class="flex items-center gap-2">
+
+                <span id="stats-pill" class="px-3 py-1.5 rounded-full bg-cream border border-champagne/30 text-xs font-semibold text-champagneDark">
+
+                    0 Checked In
+
+                </span>
+
+                <button id="open-settings-btn" type="button" aria-label="Scanner settings" class="w-10 h-10 rounded-full bg-ivory border border-champagne/30 flex items-center justify-center text-charcoal hover:bg-cream cursor-pointer">
+
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+
+                        <circle cx="12" cy="12" r="3"/>
+
+                    </svg>
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+
+    <!-- Main Scanner Container -->
+
+    <main class="flex-1 max-w-lg w-full mx-auto px-4 py-5 space-y-5">
+
+
+
+        <!-- Connection Mode Banner -->
+
+        <div id="mode-banner" class="rounded-2xl px-4 py-2.5 text-xs flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 text-amber-800">
+
+            <span id="mode-banner-text">Single-Phone Mode (Open Settings to connect Google Apps Script for multi-phone sync)</span>
+
+        </div>
+
+
+
+        <!-- Camera Box -->
+
+        <section class="bg-white rounded-3xl border border-champagne/30 shadow-sm p-4 space-y-3">
+
+            <div class="relative rounded-2xl overflow-hidden bg-charcoal min-h-[280px] flex items-center justify-center">
+
+                <div id="qr-reader" class="w-full"></div>
+
+                <div id="camera-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 text-ivory/90">
+
+                    <svg class="w-12 h-12 text-champagne mb-3" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/>
+
+                        <rect x="7" y="7" width="10" height="10" rx="1"/>
+
+                    </svg>
+
+                    <p class="font-ethiopic text-sm font-medium mb-1">የእንግዳውን QR ካርድ ለማንበብ ካሜራውን ይክፈቱ</p>
+
+                    <p class="text-xs text-ivory/65">Tap "Start Camera" to scan guest QR passes</p>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="flex gap-2">
+
+                <button id="toggle-camera-btn" type="button" class="flex-1 min-h-[48px] rounded-2xl bg-champagne hover:bg-champagneDark text-white font-semibold text-sm transition cursor-pointer">
+
+                    Start Camera / ካሜራ ክፈት
+
+                </button>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- SCAN RESULT CARD -->
+
+        <section id="result-card" class="hidden rounded-3xl p-6 text-center shadow-md border-2 space-y-3">
+
+            <div id="result-icon" class="w-16 h-16 mx-auto rounded-full flex items-center justify-center text-3xl font-bold"></div>
+
+            <h2 id="result-title" class="font-ethiopic text-2xl font-bold"></h2>
+
+            <p id="result-subtitle" class="text-sm font-medium"></p>
+
+
+
+            <div id="result-details" class="rounded-2xl bg-white/85 p-4 text-left space-y-1.5 text-sm border border-black/5">
+
+                <p><span class="text-muted text-xs uppercase">Guest:</span> <strong id="res-name" class="text-charcoal text-base"></strong></p>
+
+                <p><span class="text-muted text-xs uppercase">ID:</span> <strong id="res-id" class="text-charcoal"></strong></p>
+
+                <p id="res-seats-row" class="hidden"><span class="text-muted text-xs uppercase">Seats:</span> <strong id="res-seats" class="text-charcoal"></strong></p>
+
+                <p id="res-table-row" class="hidden"><span class="text-muted text-xs uppercase">Table:</span> <strong id="res-table" class="text-charcoal"></strong></p>
+
+                <p id="res-time-row" class="hidden"><span class="text-muted text-xs uppercase">Time:</span> <strong id="res-time" class="text-charcoal"></strong></p>
+
+            </div>
+
+
+
+            <button id="scan-next-btn" type="button" class="w-full min-h-[50px] rounded-2xl bg-charcoal hover:bg-charcoal/90 text-white font-semibold text-sm transition cursor-pointer">
+
+                ቀጣይ እንግዳ ስካን ያድርጉ &bull; Scan Next Guest
+
+            </button>
+
+        </section>
+
+
+
+        <!-- Manual ID Check-In Fallback -->
+
+        <section class="bg-white rounded-3xl border border-champagne/25 p-4 space-y-2.5">
+
+            <label for="manual-id-input" class="font-ethiopic block text-xs font-semibold text-muted">
+
+                በእጅ መለያ ቁጥር ማስገቢያ (Manual Check-In by Guest ID)
+
+            </label>
+
+            <div class="flex gap-2">
+
+                <input id="manual-id-input" type="text" placeholder="e.g. G001" class="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory text-sm uppercase focus:outline-none focus:border-champagne">
+
+                <button id="manual-checkin-btn" type="button" class="min-h-[44px] px-5 py-2 rounded-xl bg-sage hover:bg-sage/90 text-white font-semibold text-sm transition cursor-pointer">
+
+                    Verify
+
+                </button>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- Recent Scans History -->
+
+        <section class="bg-white rounded-3xl border border-champagne/25 p-4 space-y-3">
+
+            <div class="flex items-center justify-between">
+
+                <h3 class="font-ethiopic text-sm font-semibold text-charcoal">የቅርብ ጊዜ ስካኖች (Recent Scans)</h3>
+
+                <span id="recent-count" class="text-xs text-muted">0</span>
+
+            </div>
+
+            <div id="recent-scans-list" class="space-y-2 text-xs text-muted">
+
+                <p class="text-center py-3">No scans yet.</p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+
+    <!-- Settings Modal -->
+
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden bg-charcoal/50 backdrop-blur-sm flex items-center justify-center p-4">
+
+        <div class="w-full max-w-md bg-white rounded-3xl border border-champagne/30 shadow-2xl p-6 space-y-4">
+
+            <div class="flex items-center justify-between">
+
+                <h2 class="text-lg font-bold text-charcoal">Scanner Settings</h2>
+
+                <button id="close-settings-btn" type="button" class="w-10 h-10 rounded-full hover:bg-cream text-2xl flex items-center justify-center cursor-pointer">&times;</button>
+
+            </div>
+
+
+
+            <div class="space-y-1.5">
+
+                <label for="setting-apps-script" class="block text-xs font-semibold text-charcoal">
+
+                    Google Apps Script Web App URL (Recommended for Multi-Phone)
+
+                </label>
+
+                <input id="setting-apps-script" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-champagne/30 bg-ivory text-xs focus:outline-none focus:border-champagne">
+
+                <p class="text-[11px] text-muted">Syncs check-ins instantly to your Google Sheet so no QR code can be scanned twice on any phone.</p>
+
+            </div>
+
+
+
+            <div class="space-y-1.5">
+
+                <label for="setting-csv-url" class="block text-xs font-semibold text-charcoal">
+
+                    Optional Read-Only Google Sheet CSV URL (Single-Phone Fallback)
+
+                </label>
+
+                <input id="setting-csv-url" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-champagne/30 bg-ivory text-xs focus:outline-none focus:border-champagne">
+
+            </div>
+
+
+
+            <button id="save-settings-btn" type="button" class="w-full min-h-[46px] rounded-xl bg-champagne hover:bg-champagneDark text-white font-semibold text-sm transition cursor-pointer">
+
+                Save &amp; Connect
+
+            </button>
+
+
+
+            <div class="pt-3 border-t border-champagne/20 flex items-center justify-between gap-2">
+
+                <span class="text-xs text-muted">Reset local single-phone scan memory:</span>
+
+                <button id="reset-local-btn" type="button" class="px-3 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium cursor-pointer">
+
+                    Clear Local Cache
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- Toast -->
+
+    <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-charcoal text-white text-xs font-medium shadow-xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+
+
+    <script>
+
+        (function () {
+
+            'use strict';
+
+
+
+            // =================================================================
+
+            // CONFIGURATION — PASTE YOUR DEPLOYED APPS SCRIPT URL HERE
+
+            // =================================================================
+
+            const CONFIG = {
+
+                appsScriptUrl: 'https://script.google.com/macros/s/AKfycbyPC5AHGWsctwfnsY7j0DxcN2o6yX547cUn770QfMlNzl5gzgA2Hsr7-LmPpHeqeOJzkQ/exec',
+
+                googleSheetCsvUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSIR84D3M80A0Dy4NM8xID3htR4WjOgBnwqte2u7EGd-yNgKpuTV5DWXfjhM8zf0vmmxViLPW2nNrDn/pub?gid=0&single=true&output=csv'
+
+
+            };
+
+
+
+            const STORAGE_KEYS = {
+
+                appsScript: 'wedding_scanner_apps_script_url',
+
+                csvUrl: 'wedding_scanner_csv_url',
+
+                scannedMap: 'wedding_scanner_local_used_ids'
+
+            };
+
+
+
+            const state = {
+
+                appsScriptUrl: CONFIG.appsScriptUrl || localStorage.getItem(STORAGE_KEYS.appsScript) || '',
+
+                csvUrl: CONFIG.googleSheetCsvUrl || localStorage.getItem(STORAGE_KEYS.csvUrl) || '',
+
+                localGuests: [],
+
+                localUsedMap: loadLocalUsedMap(),
+
+                recentScans: [],
+
+                scanner: null,
+
+                isCameraRunning: false,
+
+                isProcessing: false,
+
+                resetArmed: false
+
+            };
+
+
+
+            function loadLocalUsedMap() {
+
+                try {
+
+                    return JSON.parse(localStorage.getItem(STORAGE_KEYS.scannedMap) || '{}');
+
+                } catch (e) {
+
+                    return {};
+
+                }
+
+            }
+
+
+
+            function saveLocalUsedMap() {
+
+                try {
+
+                    localStorage.setItem(STORAGE_KEYS.scannedMap, JSON.stringify(state.localUsedMap));
+
+                } catch (e) {}
+
+            }
+
+
+
+            let toastTimer = null;
+
+            function showToast(msg) {
+
+                const el = document.getElementById('toast-box');
+
+                if (!el) return;
+
+                el.textContent = msg;
+
+                el.classList.remove('opacity-0');
+
+                el.classList.add('opacity-100');
+
+                clearTimeout(toastTimer);
+
+                toastTimer = setTimeout(() => {
+
+                    el.classList.remove('opacity-100');
+
+                    el.classList.add('opacity-0');
+
+                }, 2600);
+
+            }
+
+
+
+            function playTone(type) {
+
+                try {
+
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+
+                    if (!AudioCtx) return;
+
+                    const ctx = new AudioCtx();
+
+                    const now = ctx.currentTime;
+
+
+
+                    const beep = (freq, start, duration, wave) => {
+
+                        const osc = ctx.createOscillator();
+
+                        const gain = ctx.createGain();
+
+                        osc.type = wave || 'sine';
+
+                        osc.frequency.setValueAtTime(freq, now + start);
+
+                        gain.gain.setValueAtTime(0.18, now + start);
+
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + start + duration);
+
+                        osc.connect(gain);
+
+                        gain.connect(ctx.destination);
+
+                        osc.start(now + start);
+
+                        osc.stop(now + start + duration);
+
+                    };
+
+
+
+                    if (type === 'VALID') {
+
+                        beep(660, 0, 0.14, 'sine');
+
+                        beep(880, 0.13, 0.22, 'sine');
+
+                    } else if (type === 'ALREADY_SCANNED') {
+
+                        beep(260, 0, 0.18, 'sawtooth');
+
+                        beep(210, 0.22, 0.26, 'sawtooth');
+
+                    } else {
+
+                        beep(300, 0, 0.15, 'triangle');
+
+                        beep(180, 0.16, 0.3, 'triangle');
+
+                    }
+
+                } catch (e) {}
+
+            }
+
+
+
+            function extractGuestId(rawText) {
+
+                const text = String(rawText || '').trim();
+
+                if (!text) return '';
+
+
+
+                const pipeMatch = text.match(/(?:^|\|)ID:([^|]+)/i);
+
+                if (pipeMatch && pipeMatch[1]) return pipeMatch[1].trim();
+
+
+
+                try {
+
+                    if (text.startsWith('http://') || text.startsWith('https://')) {
+
+                        const u = new URL(text);
+
+                        const paramId = u.searchParams.get('id');
+
+                        if (paramId) return paramId.trim();
+
+                    }
+
+                } catch (e) {}
+
+
+
+                return text;
+
+            }
+
+
+
+            function parseCSV(csvText) {
+
+                const rows = [];
+
+                let row = [];
+
+                let field = '';
+
+                let inQuotes = false;
+
+                const text = csvText.replace(/^\uFEFF/, '');
+
+
+
+                for (let i = 0; i < text.length; i++) {
+
+                    const char = text[i];
+
+                    const next = text[i + 1];
+
+                    if (inQuotes) {
+
+                        if (char === '"' && next === '"') {
+
+                            field += '"';
+
+                            i++;
+
+                        } else if (char === '"') {
+
+                            inQuotes = false;
+
+                        } else {
+
+                            field += char;
+
+                        }
+
+                    } else {
+
+                        if (char === '"') {
+
+                            inQuotes = true;
+
+                        } else if (char === ',') {
+
+                            row.push(field.trim());
+
+                            field = '';
+
+                        } else if (char === '\r' && next === '\n') {
+
+                            row.push(field.trim());
+
+                            rows.push(row);
+
+                            row = [];
+
+                            field = '';
+
+                            i++;
+
+                        } else if (char === '\n' || char === '\r') {
+
+                            row.push(field.trim());
+
+                            rows.push(row);
+
+                            row = [];
+
+                            field = '';
+
+                        } else {
+
+                            field += char;
+
+                        }
+
+                    }
+
+                }
+
+                if (field.length > 0 || row.length > 0) {
+
+                    row.push(field.trim());
+
+                    rows.push(row);
+
+                }
+
+                return rows.filter((r) => r.some((cell) => cell !== ''));
+
+            }
+
+
+
+            function updateModeBanner() {
+
+                const banner = document.getElementById('mode-banner');
+
+                const text = document.getElementById('mode-banner-text');
+
+                if (!banner || !text) return;
+
+
+
+                if (state.appsScriptUrl) {
+
+                    banner.className = 'rounded-2xl px-4 py-2.5 text-xs flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800';
+
+                    text.textContent = 'Google Sheets Live Sync Active (Scan-once synced across all phones)';
+
+                } else {
+
+                    banner.className = 'rounded-2xl px-4 py-2.5 text-xs flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 text-amber-800';
+
+                    text.textContent = 'Single-Phone Mode (Open Settings to connect Google Apps Script for multi-phone sync)';
+
+                }
+
+            }
+
+
+
+            async function refreshLiveStats() {
+
+                const pill = document.getElementById('stats-pill');
+
+                if (!pill) return;
+
+
+
+                if (state.appsScriptUrl) {
+
+                    try {
+
+                        const res = await fetch(`${state.appsScriptUrl}?action=stats`, { cache: 'no-store' });
+
+                        const data = await res.json();
+
+                        if (data && data.stats) {
+
+                            pill.textContent = `${data.stats.checkedIn} / ${data.stats.total} Checked In`;
+
+                            return;
+
+                        }
+
+                    } catch (e) {}
+
+                }
+
+
+
+                const localCount = Object.keys(state.localUsedMap).length;
+
+                pill.textContent = state.localGuests.length
+
+                    ? `${localCount} / ${state.localGuests.length} Checked In`
+
+                    : `${localCount} Checked In`;
+
+            }
+
+
+
+            async function loadLocalCsvFallback() {
+
+                if (!state.csvUrl || state.appsScriptUrl) return;
+
+                try {
+
+                    const match = state.csvUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+
+                    const url = (state.csvUrl.includes('output=csv') || !match)
+
+                        ? state.csvUrl
+
+                        : `https://docs.google.com/spreadsheets/d/${match[1]}/gviz/tq?tqx=out:csv`;
+
+                    const res = await fetch(url, { cache: 'no-store' });
+
+                    const text = await res.text();
+
+                    const rows = parseCSV(text);
+
+                    if (rows.length < 2) return;
+
+
+
+                    const headers = rows[0].map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+
+                    const findCol = (cands, fb) => {
+
+                        const idx = headers.findIndex((h) => cands.includes(h));
+
+                        return idx !== -1 ? idx : fb;
+
+                    };
+
+                    const idCol = findCol(['id', 'guestid', 'code', 'passid', 'no'], 0);
+
+                    const nameCol = findCol(['name', 'guestname', 'fullname', 'guest', 'nm'], 1);
+
+                    const seatsCol = findCol(['seats', 'seat', 'guests', 'count', 'pax'], -1);
+
+                    const tableCol = findCol(['table', 'tableno', 'tablenumber', 'section'], -1);
+
+
+
+                    state.localGuests = rows.slice(1).map((cols) => ({
+
+                        id: (cols[idCol] || '').trim(),
+
+                        name: (cols[nameCol] || 'Honored Guest').trim(),
+
+                        seats: seatsCol !== -1 ? (cols[seatsCol] || '').trim() : '',
+
+                        table: tableCol !== -1 ? (cols[tableCol] || '').trim() : ''
+
+                    })).filter((g) => g.id);
+
+
+
+                    refreshLiveStats();
+
+                } catch (e) {}
+
+            }
+
+
+
+            async function verifyAndCheckIn(rawScannedText) {
+
+                if (state.isProcessing) return;
+
+                const guestId = extractGuestId(rawScannedText);
+
+                if (!guestId) return;
+
+
+
+                state.isProcessing = true;
+
+
+
+                if (state.scanner && state.isCameraRunning) {
+
+                    try {
+
+                        state.scanner.pause(true);
+
+                    } catch (e) {}
+
+                }
+
+
+
+                let result = null;
+
+
+
+                if (state.appsScriptUrl) {
+
+                    try {
+
+                        const response = await fetch(state.appsScriptUrl, {
+
+                            method: 'POST',
+
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+
+                            body: JSON.stringify({ action: 'checkin', id: guestId })
+
+                        });
+
+                        result = await response.json();
+
+                    } catch (err) {
+
+                        result = {
+
+                            status: 'ERROR',
+
+                            id: guestId,
+
+                            message: 'Network error contacting Google Sheet. Check internet connection.'
+
+                        };
+
+                    }
+
+                } else {
+
+                    const key = guestId.toLowerCase();
+
+                    const existingTime = state.localUsedMap[key];
+
+                    const matchedGuest = state.localGuests.find((g) => g.id.toLowerCase() === key);
+
+
+
+                    if (state.localGuests.length > 0 && !matchedGuest) {
+
+                        result = { status: 'NOT_FOUND', id: guestId };
+
+                    } else if (existingTime) {
+
+                        result = {
+
+                            status: 'ALREADY_SCANNED',
+
+                            guest: matchedGuest || { id: guestId, name: 'Guest ' + guestId, seats: '', table: '' },
+
+                            scanTime: existingTime
+
+                        };
+
+                    } else {
+
+                        const nowStr = new Date().toLocaleTimeString();
+
+                        state.localUsedMap[key] = nowStr;
+
+                        saveLocalUsedMap();
+
+                        result = {
+
+                            status: 'VALID',
+
+                            guest: matchedGuest || { id: guestId, name: 'Guest ' + guestId, seats: '', table: '' },
+
+                            scanTime: nowStr
+
+                        };
+
+                    }
+
+                }
+
+
+
+                renderScanResult(result, guestId);
+
+                refreshLiveStats();
+
+            }
+
+
+
+            function renderScanResult(res, fallbackId) {
+
+                const card = document.getElementById('result-card');
+
+                const icon = document.getElementById('result-icon');
+
+                const title = document.getElementById('result-title');
+
+                const subtitle = document.getElementById('result-subtitle');
+
+                const resName = document.getElementById('res-name');
+
+                const resId = document.getElementById('res-id');
+
+                const seatsRow = document.getElementById('res-seats-row');
+
+                const resSeats = document.getElementById('res-seats');
+
+                const tableRow = document.getElementById('res-table-row');
+
+                const resTable = document.getElementById('res-table');
+
+                const timeRow = document.getElementById('res-time-row');
+
+                const resTime = document.getElementById('res-time');
+
+
+
+                if (!card) return;
+
+                card.classList.remove('hidden');
+
+
+
+                const status = res && res.status ? res.status : 'ERROR';
+
+                const guest = (res && res.guest) || { id: fallbackId, name: 'Unknown Guest', seats: '', table: '' };
+
+
+
+                if (status === 'VALID') {
+
+                    playTone('VALID');
+
+                    card.className = 'rounded-3xl p-6 text-center shadow-md border-2 border-emerald-400 bg-emerald-50 space-y-3';
+
+                    icon.className = 'w-16 h-16 mx-auto rounded-full bg-emerald-600 text-white flex items-center justify-center text-3xl font-bold';
+
+                    icon.textContent = '✓';
+
+                    title.className = 'font-ethiopic text-2xl font-bold text-emerald-900';
+
+                    title.textContent = 'እንኳን ደህና መጡ! / VALID PASS';
+
+                    subtitle.className = 'text-sm font-medium text-emerald-700';
+
+                    subtitle.textContent = 'Guest recognized & checked in (QR is now locked).';
+
+                } else if (status === 'ALREADY_SCANNED') {
+
+                    playTone('ALREADY_SCANNED');
+
+                    card.className = 'rounded-3xl p-6 text-center shadow-md border-2 border-red-500 bg-red-50 space-y-3';
+
+                    icon.className = 'w-16 h-16 mx-auto rounded-full bg-red-600 text-white flex items-center justify-center text-3xl font-bold';
+
+                    icon.textContent = '!';
+
+                    title.className = 'font-ethiopic text-2xl font-bold text-red-900';
+
+                    title.textContent = 'ቀድሞ ተጠቅሟል! / ALREADY SCANNED';
+
+                    subtitle.className = 'text-sm font-semibold text-red-700';
+
+                    subtitle.textContent = 'DO NOT ADMIT AGAIN — This QR code was already used.';
+
+                } else if (status === 'NOT_FOUND') {
+
+                    playTone('INVALID');
+
+                    card.className = 'rounded-3xl p-6 text-center shadow-md border-2 border-amber-500 bg-amber-50 space-y-3';
+
+                    icon.className = 'w-16 h-16 mx-auto rounded-full bg-amber-600 text-white flex items-center justify-center text-3xl font-bold';
+
+                    icon.textContent = '×';
+
+                    title.className = 'font-ethiopic text-2xl font-bold text-amber-900';
+
+                    title.textContent = 'ያልተመዘገበ ካርድ / NOT FOUND';
+
+                    subtitle.className = 'text-sm font-medium text-amber-800';
+
+                    subtitle.textContent = 'This ID does not exist in your Google Sheet guest list.';
+
+                } else {
+
+                    playTone('INVALID');
+
+                    card.className = 'rounded-3xl p-6 text-center shadow-md border-2 border-red-400 bg-red-50 space-y-3';
+
+                    icon.className = 'w-16 h-16 mx-auto rounded-full bg-red-500 text-white flex items-center justify-center text-3xl font-bold';
+
+                    icon.textContent = '?';
+
+                    title.className = 'font-ethiopic text-xl font-bold text-red-900';
+
+                    title.textContent = 'ስህተት / SCAN ERROR';
+
+                    subtitle.className = 'text-sm font-medium text-red-700';
+
+                    subtitle.textContent = (res && res.message) || 'Could not verify QR code.';
+
+                }
+
+
+
+                resName.textContent = guest.name || 'Unknown';
+
+                resId.textContent = guest.id || fallbackId;
+
+
+
+                if (guest.seats) {
+
+                    resSeats.textContent = guest.seats;
+
+                    seatsRow.classList.remove('hidden');
+
+                } else {
+
+                    seatsRow.classList.add('hidden');
+
+                }
+
+
+
+                if (guest.table) {
+
+                    resTable.textContent = guest.table;
+
+                    tableRow.classList.remove('hidden');
+
+                } else {
+
+                    tableRow.classList.add('hidden');
+
+                }
+
+
+
+                if (res && res.scanTime) {
+
+                    resTime.textContent = res.scanTime;
+
+                    timeRow.classList.remove('hidden');
+
+                } else {
+
+                    timeRow.classList.add('hidden');
+
+                }
+
+
+
+                if (res && res.stats) {
+
+                    const pill = document.getElementById('stats-pill');
+
+                    if (pill) pill.textContent = `${res.stats.checkedIn} / ${res.stats.total} Checked In`;
+
+                }
+
+
+
+                state.recentScans.unshift({
+
+                    status: status,
+
+                    name: guest.name || fallbackId,
+
+                    id: guest.id || fallbackId,
+
+                    time: (res && res.scanTime) || new Date().toLocaleTimeString()
+
+                });
+
+                state.recentScans = state.recentScans.slice(0, 15);
+
+                renderRecentScans();
+
+
+
+                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            }
+
+
+
+            function renderRecentScans() {
+
+                const list = document.getElementById('recent-scans-list');
+
+                const count = document.getElementById('recent-count');
+
+                if (!list) return;
+
+
+
+                if (count) count.textContent = String(state.recentScans.length);
+
+                list.innerHTML = '';
+
+
+
+                state.recentScans.forEach((item) => {
+
+                    const row = document.createElement('div');
+
+                    row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-ivory border border-champagne/20';
+
+
+
+                    const left = document.createElement('div');
+
+                    const nameP = document.createElement('p');
+
+                    nameP.className = 'font-semibold text-charcoal';
+
+                    nameP.textContent = `${item.name} (${item.id})`;
+
+                    const timeP = document.createElement('p');
+
+                    timeP.className = 'text-[11px] text-muted';
+
+                    timeP.textContent = item.time;
+
+                    left.appendChild(nameP);
+
+                    left.appendChild(timeP);
+
+
+
+                    const badge = document.createElement('span');
+
+                    if (item.status === 'VALID') {
+
+                        badge.className = 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
+
+                        badge.textContent = 'VALID';
+
+                    } else if (item.status === 'ALREADY_SCANNED') {
+
+                        badge.className = 'px-2.5 py-1 rounded-full bg-red-100 text-red-700 font-semibold';
+
+                        badge.textContent = 'DUPLICATE';
+
+                    } else {
+
+                        badge.className = 'px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold';
+
+                        badge.textContent = 'INVALID';
+
+                    }
+
+
+
+                    row.appendChild(left);
+
+                    row.appendChild(badge);
+
+                    list.appendChild(row);
+
+                });
+
+            }
+
+
+
+            async function startCamera() {
+
+                const btn = document.getElementById('toggle-camera-btn');
+
+                const placeholder = document.getElementById('camera-placeholder');
+
+                if (typeof Html5Qrcode === 'undefined') {
+
+                    showToast('QR Scanner library failed to load.');
+
+                    return;
+
+                }
+
+
+
+                try {
+
+                    if (!state.scanner) {
+
+                        state.scanner = new Html5Qrcode('qr-reader');
+
+                    }
+
+                    await state.scanner.start(
+
+                        { facingMode: 'environment' },
+
+                        { fps: 10, qrbox: { width: 230, height: 230 } },
+
+                        (decodedText) => verifyAndCheckIn(decodedText),
+
+                        () => {}
+
+                    );
+
+                    state.isCameraRunning = true;
+
+                    if (placeholder) placeholder.classList.add('hidden');
+
+                    if (btn) btn.textContent = 'Stop Camera / ካሜራ ዝጋ';
+
+                } catch (err) {
+
+                    console.error('Camera error:', err);
+
+                    showToast('Camera blocked. Make sure this page is hosted over HTTPS and camera permission is allowed.');
+
+                }
+
+            }
+
+
+
+            async function stopCamera() {
+
+                const btn = document.getElementById('toggle-camera-btn');
+
+                const placeholder = document.getElementById('camera-placeholder');
+
+                if (state.scanner && state.isCameraRunning) {
+
+                    try {
+
+                        await state.scanner.stop();
+
+                    } catch (e) {}
+
+                }
+
+                state.isCameraRunning = false;
+
+                state.isProcessing = false;
+
+                if (placeholder) placeholder.classList.remove('hidden');
+
+                if (btn) btn.textContent = 'Start Camera / ካሜራ ክፈት';
+
+            }
+
+
+
+            function resumeNextScan() {
+
+                const card = document.getElementById('result-card');
+
+                if (card) card.classList.add('hidden');
+
+                state.isProcessing = false;
+
+
+
+                if (state.scanner && state.isCameraRunning) {
+
+                    try {
+
+                        state.scanner.resume();
+
+                    } catch (e) {}
+
+                }
+
+            }
+
+
+
+            function bindEvents() {
+
+                document.getElementById('toggle-camera-btn')?.addEventListener('click', () => {
+
+                    if (state.isCameraRunning) {
+
+                        stopCamera();
+
+                    } else {
+
+                        startCamera();
+
+                    }
+
+                });
+
+
+
+                document.getElementById('scan-next-btn')?.addEventListener('click', resumeNextScan);
+
+
+
+                document.getElementById('manual-checkin-btn')?.addEventListener('click', () => {
+
+                    const input = document.getElementById('manual-id-input');
+
+                    const val = (input?.value || '').trim();
+
+                    if (!val) {
+
+                        showToast('Enter a Guest ID first.');
+
+                        return;
+
+                    }
+
+                    state.isProcessing = false;
+
+                    verifyAndCheckIn(val);
+
+                    if (input) input.value = '';
+
+                });
+
+
+
+                const modal = document.getElementById('settings-modal');
+
+                const openSettings = () => {
+
+                    document.getElementById('setting-apps-script').value = state.appsScriptUrl;
+
+                    document.getElementById('setting-csv-url').value = state.csvUrl;
+
+                    state.resetArmed = false;
+
+                    const resetBtn = document.getElementById('reset-local-btn');
+
+                    if (resetBtn) resetBtn.textContent = 'Clear Local Cache';
+
+                    modal?.classList.remove('hidden');
+
+                };
+
+                const closeSettings = () => modal?.classList.add('hidden');
+
+
+
+                document.getElementById('open-settings-btn')?.addEventListener('click', openSettings);
+
+                document.getElementById('close-settings-btn')?.addEventListener('click', closeSettings);
+
+                modal?.addEventListener('click', (e) => {
+
+                    if (e.target === modal) closeSettings();
+
+                });
+
+
+
+                document.getElementById('save-settings-btn')?.addEventListener('click', () => {
+
+                    state.appsScriptUrl = (document.getElementById('setting-apps-script')?.value || '').trim();
+
+                    state.csvUrl = (document.getElementById('setting-csv-url')?.value || '').trim();
+
+                    try {
+
+                        localStorage.setItem(STORAGE_KEYS.appsScript, state.appsScriptUrl);
+
+                        localStorage.setItem(STORAGE_KEYS.csvUrl, state.csvUrl);
+
+                    } catch (e) {}
+
+                    updateModeBanner();
+
+                    loadLocalCsvFallback();
+
+                    refreshLiveStats();
+
+                    closeSettings();
+
+                    showToast('Scanner settings saved!');
+
+                });
+
+
+
+                document.getElementById('reset-local-btn')?.addEventListener('click', (e) => {
+
+                    const btn = e.currentTarget;
+
+                    if (!state.resetArmed) {
+
+                        state.resetArmed = true;
+
+                        btn.textContent = 'Tap Again to Confirm';
+
+                        return;
+
+                    }
+
+                    state.localUsedMap = {};
+
+                    saveLocalUsedMap();
+
+                    state.resetArmed = false;
+
+                    btn.textContent = 'Clear Local Cache';
+
+                    refreshLiveStats();
+
+                    showToast('Local scan cache cleared.');
+
+                });
+
+            }
+
+
+
+            updateModeBanner();
+
+            bindEvents();
+
+            loadLocalCsvFallback();
+
+            refreshLiveStats();
+
+        })();
+
+    </script>
+
+</body>
+
+</html>
