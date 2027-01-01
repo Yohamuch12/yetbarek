@@ -22,9 +22,19 @@
 
         telegramUrl: 'https://t.me/',
 
+
+
         // Paste your Google Sheet "Publish to web -> CSV" link (or public share link) below:
 
-        googleSheetCsvUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSIR84D3M80A0Dy4NM8xID3htR4WjOgBnwqte2u7EGd-yNgKpuTV5DWXfjhM8zf0vmmxViLPW2nNrDn/pub?gid=0&single=true&output=csv'
+        googleSheetCsvUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSIR84D3M80A0Dy4NM8xID3htR4WjOgBnwqte2u7EGd-yNgKpuTV5DWXfjhM8zf0vmmxViLPW2nNrDn/pub?gid=0&single=true&output=csv ',
+
+
+
+        // Optional: Your hosted scanner.html URL (e.g. 'https://username.github.io/wedding/scanner.html').
+
+        // Leave empty '' if scanner.html is hosted in the same HTTPS folder as index.html — it auto-detects!
+
+        scannerUrl: ''
 
     };
 
@@ -259,6 +269,50 @@
         const token = (hash >>> 0).toString(36).toUpperCase().padStart(7, '0');
 
         return `YH-${token}`;
+
+    }
+
+
+
+    // Build an https:// check-in URL for the QR code so normal phone cameras open scanner.html (NOT Notes)
+
+    function buildQrCheckInPayload(guestId, uniqueCode) {
+
+        const explicitUrl = (CONFIG.scannerUrl || '').trim();
+
+        if (explicitUrl && /^https?:\/\//i.test(explicitUrl)) {
+
+            const u = new URL(explicitUrl);
+
+            u.searchParams.set('id', guestId);
+
+            u.searchParams.set('code', uniqueCode);
+
+            return u.toString();
+
+        }
+
+
+
+        // Auto-detect scanner.html in the same folder when hosted over http:// or https://
+
+        if (window.location.protocol === 'https:' || window.location.protocol === 'http:') {
+
+            const base = new URL('scanner.html', window.location.href);
+
+            base.searchParams.set('id', guestId);
+
+            base.searchParams.set('code', uniqueCode);
+
+            return base.toString();
+
+        }
+
+
+
+        // Fallback if opened locally via file:// before hosting
+
+        return `WEDDING-PASS|ID:${guestId}|CODE:${uniqueCode}|DATE:${CONFIG.weddingDateISO}`;
 
     }
 
@@ -922,7 +976,7 @@
 
 
 
-    // Generates a unique, fast-scanning QR code per Guest ID (compatible with scanner.html)
+    // Generates a unique scannable QR code containing the scanner.html URL
 
     function renderGuestQRCode() {
 
@@ -940,9 +994,7 @@
 
 
 
-            // Compact ASCII payload so phone cameras scan instantly even in low light
-
-            const payload = `WEDDING-PASS|ID:${state.currentGuest.id}|CODE:${uniqueCode}|DATE:${CONFIG.weddingDateISO}`;
+            const payload = buildQrCheckInPayload(state.currentGuest.id, uniqueCode);
 
 
 
@@ -1416,7 +1468,7 @@
 
         if (open) {
 
-            const urlInput = document.getElementById('sheet-url-inpu');
+            const urlInput = document.getElementById('sheet-url-input');
 
             if (urlInput) urlInput.value = state.sheetUrl;
 
@@ -2145,6 +2197,4 @@ function buildJsonResponse(obj) {
         .setMimeType(ContentService.MimeType.JSON);
 
 }
-
-
 
