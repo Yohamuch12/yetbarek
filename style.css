@@ -1,202 +1,296 @@
-*, *::before, *::after {
-
-    box-sizing: border-box;
-
-}
-
-
-
-html, body {
-
-    max-width: 100%;
-
-    overflow-x: hidden;
-
-    background-color: #FAF7F2;
-
-    color: #2E2A26;
-
-    font-family: 'Plus Jakarta Sans', sans-serif;
-
-    -webkit-tap-highlight-color: transparent;
-
-}
-
-
-
-/* Fluid Typography */
-
-.fluid-hero-am {
-
-    font-size: clamp(2rem, 5.5vw, 3.6rem);
-
-    line-height: 1.25;
-
-}
-
-
-
-.fluid-hero-en {
-
-    font-size: clamp(1.5rem, 4vw, 2.75rem);
-
-    line-height: 1.15;
-
-}
-
-
-
-.fluid-section-title {
-
-    font-size: clamp(1.65rem, 3.5vw, 2.4rem);
-
-    line-height: 1.25;
-
-}
-
-
-
-/* Subtle Wedding Motif Pattern (Cross, Crown & Interlocking Rings) on Light Ivory */
-
-.bg-paper-pattern {
-
-    background-color: #FAF7F2;
-
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23B89352' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.24'%3E%3Cpath d='M52 28h6v18h14v6H58v28h-6V52H38v-6h14V28z'/%3E%3Cpath d='M165 30v7M162 33h6'/%3E%3Ccircle cx='165' cy='40' r='2'/%3E%3Cpath d='M150 65h30v5h-30z'/%3E%3Cpath d='M150 65c-5-8-5-17 2-20 5-2 10 1 13 6 3-5 8-8 13-6 7 3 7 12 2 20'/%3E%3Cpath d='M165 42v23'/%3E%3Cpath d='M178 44l1.5 3.5L183 49l-3.5 1.5L178 54l-1.5-3.5L173 49l3.5-1.5z' fill='%23C6A46C' fill-opacity='0.3' stroke='none'/%3E%3Ccircle cx='47' cy='165' r='14'/%3E%3Ccircle cx='47' cy='165' r='11'/%3E%3Ccircle cx='63' cy='165' r='14'/%3E%3Ccircle cx='63' cy='165' r='11'/%3E%3Cpath d='M72 150l1.5 3.5L77 155l-3.5 1.5L72 160l-1.5-3.5L67 155l3.5-1.5z' fill='%23C6A46C' fill-opacity='0.3' stroke='none'/%3E%3Cpath d='M162 138h6v18h14v6h-14v28h-6v-28h-14v-6h14v-18z'/%3E%3C/g%3E%3C/svg%3E");
-
-    background-size: 220px 220px;
-
-    background-repeat: repeat;
-
-}
-
-
-
-/* Opening Cover Transition */
-
-#opening-cover {
-
-    height: 100vh;
-
-    height: 100dvh;
-
-    background-color: #FAF7F2;
-
-    background-image:
-
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23B89352' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.22'%3E%3Cpath d='M52 28h6v18h14v6H58v28h-6V52H38v-6h14V28z'/%3E%3Cpath d='M165 30v7M162 33h6'/%3E%3Ccircle cx='165' cy='40' r='2'/%3E%3Cpath d='M150 65h30v5h-30z'/%3E%3Cpath d='M150 65c-5-8-5-17 2-20 5-2 10 1 13 6 3-5 8-8 13-6 7 3 7 12 2 20'/%3E%3Cpath d='M165 42v23'/%3E%3Ccircle cx='47' cy='165' r='14'/%3E%3Ccircle cx='47' cy='165' r='11'/%3E%3Ccircle cx='63' cy='165' r='14'/%3E%3Ccircle cx='63' cy='165' r='11'/%3E%3Cpath d='M162 138h6v18h14v6h-14v28h-6v-28h-14v-6h14v-18z'/%3E%3C/g%3E%3C/svg%3E"),
-
-        linear-gradient(to bottom, #FCF9F4, #FAF7F2, #F3ECE0);
-
-    background-size: 220px 220px, cover;
-
-    background-repeat: repeat, no-repeat;
-
-    transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-
-                transform 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-
-                visibility 0.8s;
-
-}
-
-
-
-#opening-cover.is-opened {
-
-    opacity: 0;
-
-    transform: translateY(-28px) scale(1.02);
-
-    visibility: hidden;
-
-    pointer-events: none;
-
-}
-
-
-
-/* Subtle Gold Pulse Animation for CTA */
-
-@keyframes pulseGold {
-
-    0%, 100% {
-
-        box-shadow: 0 0 0 0 rgba(198, 164, 108, 0.45);
-
-    }
-
-    60% {
-
-        box-shadow: 0 0 0 14px rgba(198, 164, 108, 0);
-
-    }
-
-}
-
-
-
-.pulse-gold {
-
-    animation: pulseGold 2.4s infinite;
-
-}
-
-
-
-/* Scroll Reveal Animation */
-
-.reveal {
-
-    opacity: 0;
-
-    transform: translateY(22px);
-
-    transition: opacity 0.7s ease, transform 0.7s ease;
-
-}
-
-
-
-.reveal.visible {
-
-    opacity: 1;
-
-    transform: translateY(0);
-
-}
-
-
-
-/* Hide Scrollbar on Horizontal Mobile Nav */
-
-.no-scrollbar::-webkit-scrollbar {
-
-    display: none;
-
-}
-
-
-
-.no-scrollbar {
-
-    -ms-overflow-style: none;
-
-    scrollbar-width: none;
-
-}
-
-
-
-/* Safe Area Support for Modern Mobile Browsers */
-
-.safe-bottom {
-
-    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-
-}
-
-
-
-
-
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+            background-color: #FAF7F2;
+            color: #2E2A26;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Fluid Typography */
+        .fluid-hero-am {
+            font-size: clamp(2rem, 5.5vw, 3.6rem);
+            line-height: 1.25;
+        }
+
+        .fluid-hero-en {
+            font-size: clamp(1.5rem, 4vw, 2.75rem);
+            line-height: 1.15;
+        }
+
+        .fluid-section-title {
+            font-size: clamp(1.65rem, 3.5vw, 2.4rem);
+            line-height: 1.25;
+        }
+
+        /* Subtle Wedding Motif Pattern (Cross, Crown & Interlocking Rings) on Light Ivory */
+        .bg-paper-pattern {
+            background-color: #FAF7F2;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23B89352' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.24'%3E%3Cpath d='M52 28h6v18h14v6H58v28h-6V52H38v-6h14V28z'/%3E%3Cpath d='M165 30v7M162 33h6'/%3E%3Ccircle cx='165' cy='40' r='2'/%3E%3Cpath d='M150 65h30v5h-30z'/%3E%3Cpath d='M150 65c-5-8-5-17 2-20 5-2 10 1 13 6 3-5 8-8 13-6 7 3 7 12 2 20'/%3E%3Cpath d='M165 42v23'/%3E%3Cpath d='M178 44l1.5 3.5L183 49l-3.5 1.5L178 54l-1.5-3.5L173 49l3.5-1.5z' fill='%23C6A46C' fill-opacity='0.3' stroke='none'/%3E%3Ccircle cx='47' cy='165' r='14'/%3E%3Ccircle cx='47' cy='165' r='11'/%3E%3Ccircle cx='63' cy='165' r='14'/%3E%3Ccircle cx='63' cy='165' r='11'/%3E%3Cpath d='M72 150l1.5 3.5L77 155l-3.5 1.5L72 160l-1.5-3.5L67 155l3.5-1.5z' fill='%23C6A46C' fill-opacity='0.3' stroke='none'/%3E%3Cpath d='M162 138h6v18h14v6h-14v28h-6v-28h-14v-6h14v-18z'/%3E%3C/g%3E%3C/svg%3E");
+            background-size: 220px 220px;
+            background-repeat: repeat;
+        }
+
+        /* Opening Cover — Minimal Dark Posta with Attached Gold Pattern Background */
+        #opening-cover {
+            height: 100vh;
+            height: 100dvh;
+            touch-action: none;
+            background-color: #0D0C0A;
+            background-image:
+                radial-gradient(circle at 50% 45%, rgba(18, 15, 11, 0.32) 0%, rgba(8, 7, 6, 0.86) 100%),
+                url('./image/5.jpeg'),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23D6B26E' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.34'%3E%3Cpath d='M52 28h6v18h14v6H58v28h-6V52H38v-6h14V28z'/%3E%3Cpath d='M165 30v7M162 33h6'/%3E%3Ccircle cx='165' cy='40' r='2'/%3E%3Cpath d='M150 65h30v5h-30z'/%3E%3Cpath d='M150 65c-5-8-5-17 2-20 5-2 10 1 13 6 3-5 8-8 13-6 7 3 7 12 2 20'/%3E%3Cpath d='M165 42v23'/%3E%3Ccircle cx='47' cy='165' r='14'/%3E%3Ccircle cx='47' cy='165' r='11'/%3E%3Ccircle cx='63' cy='165' r='14'/%3E%3Ccircle cx='63' cy='165' r='11'/%3E%3Cpath d='M162 138h6v18h14v6h-14v28h-6v-28h-14v-6h14v-18z'/%3E%3C/g%3E%3C/svg%3E");
+            background-size: cover, cover, 220px 220px;
+            background-position: center, center, center;
+            background-repeat: no-repeat, no-repeat, repeat;
+            transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s ease;
+            will-change: opacity;
+        }
+
+        .posta-stage {
+            perspective: 1400px;
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+            will-change: transform, opacity;
+        }
+
+        .posta-envelope {
+            --tilt-x: 0deg;
+            --tilt-y: 0deg;
+            --sheen-x: 50%;
+            --sheen-y: 35%;
+            perspective: 1400px;
+            transform-style: preserve-3d;
+            transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+            filter: drop-shadow(0 28px 55px rgba(0, 0, 0, 0.72));
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
+        }
+
+        #opening-cover.is-interacting .posta-envelope,
+        #opening-cover.is-interacting .posta-flap,
+        #opening-cover.is-interacting .posta-card,
+        #opening-cover.is-interacting .posta-seal {
+            transition: none !important;
+        }
+
+        #opening-cover:not(.is-interacting):not(.is-opening):hover .posta-envelope {
+            transform: translateY(-3px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+        }
+
+        .posta-sheen {
+            background: radial-gradient(
+                circle at var(--sheen-x) var(--sheen-y),
+                rgba(243, 221, 168, 0.16) 0%,
+                rgba(214, 178, 110, 0.04) 38%,
+                transparent 72%
+            );
+            transition: opacity 0.35s ease;
+        }
+
+        .posta-back {
+            background: linear-gradient(160deg, #191612 0%, #100E0C 100%);
+            border: 1px solid rgba(214, 178, 110, 0.34);
+            z-index: 5;
+        }
+
+        .posta-card {
+            background: linear-gradient(180deg, #FFFDF9 0%, #F6EFE3 100%);
+            border: 1px solid rgba(198, 164, 108, 0.45);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+            z-index: 15;
+            transform: translateY(4%) scale(0.96);
+            opacity: 0.92;
+            transition:
+                transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.34s,
+                opacity 0.5s ease 0.34s,
+                box-shadow 0.72s ease 0.34s;
+            will-change: transform, opacity;
+        }
+
+        .posta-pocket {
+            border: 1px solid rgba(214, 178, 110, 0.32);
+            z-index: 20;
+        }
+
+        .posta-flap {
+            transform-origin: top center;
+            transform: rotateX(0deg);
+            backface-visibility: hidden;
+            z-index: 30;
+            transition:
+                transform 0.68s cubic-bezier(0.32, 0.72, 0, 1) 0.1s,
+                z-index 0s linear 0.38s;
+            will-change: transform;
+        }
+
+        .posta-seal {
+            transform: translate(-50%, -50%) scale(1);
+            background: radial-gradient(circle at 32% 28%, #F3DDA8 0%, #C9A35E 58%, #9B773A 100%);
+            border: 1.5px solid rgba(255, 241, 206, 0.65);
+            box-shadow:
+                0 6px 20px rgba(0, 0, 0, 0.55),
+                inset 0 1px 4px rgba(255, 248, 226, 0.65);
+            z-index: 40;
+            animation: sealGlow 2.8s ease-in-out infinite;
+            transition:
+                transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.28s ease;
+            will-change: transform, opacity;
+        }
+
+        #opening-cover.is-pressed .posta-seal {
+            transform: translate(-50%, -50%) scale(0.92);
+        }
+
+        .posta-hint {
+            transition: opacity 0.28s ease, transform 0.28s ease;
+        }
+
+        .swipe-chevron {
+            animation: swipeHintFloat 1.8s ease-in-out infinite;
+        }
+
+        @keyframes swipeHintFloat {
+            0%, 100% {
+                transform: translateY(2px);
+                opacity: 0.65;
+            }
+            50% {
+                transform: translateY(-3px);
+                opacity: 1;
+            }
+        }
+
+        @keyframes sealGlow {
+            0%, 100% {
+                box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), 0 0 0 0 rgba(214, 178, 110, 0.38);
+            }
+            50% {
+                box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55), 0 0 0 12px rgba(214, 178, 110, 0);
+            }
+        }
+
+        /* Seamless 3-Stage Opening Sequence */
+        #opening-cover.is-opening {
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.92s;
+        }
+
+        #opening-cover.is-opening .posta-envelope {
+            transform: rotateX(0deg) rotateY(0deg);
+        }
+
+        #opening-cover.is-opening .posta-hint {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+
+        #opening-cover.is-opening .posta-seal {
+            animation: none;
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.72);
+        }
+
+        #opening-cover.is-opening .posta-flap {
+            transform: rotateX(-176deg);
+            z-index: 10;
+        }
+
+        #opening-cover.is-opening .posta-card {
+            transform: translateY(-54%) scale(1.03);
+            opacity: 1;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        }
+
+        #opening-cover.is-opening .posta-stage {
+            transform: translateY(-14px) scale(1.04);
+            opacity: 0;
+            transition:
+                transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.88s,
+                opacity 0.55s ease 0.88s;
+        }
+
+        #opening-cover.is-opened {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #opening-cover,
+            .posta-stage,
+            .posta-envelope,
+            .posta-flap,
+            .posta-card,
+            .posta-seal,
+            .swipe-chevron {
+                transition-duration: 0.2s !important;
+                transition-delay: 0s !important;
+                animation: none !important;
+            }
+        }
+
+        /* Scroll Reveal Animation */
+        .reveal {
+            opacity: 0;
+            transform: translateY(22px);
+            transition: opacity 0.7s ease, transform 0.7s ease;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Horizontal Scrollable Gallery */
+        .gallery-scroller {
+            -webkit-overflow-scrolling: touch;
+            scroll-snap-type: x mandatory;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(198, 164, 108, 0.55) transparent;
+        }
+
+        .gallery-scroller::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .gallery-scroller::-webkit-scrollbar-track {
+            background: rgba(198, 164, 108, 0.14);
+            border-radius: 9999px;
+        }
+
+        .gallery-scroller::-webkit-scrollbar-thumb {
+            background: rgba(198, 164, 108, 0.55);
+            border-radius: 9999px;
+        }
+
+        .gallery-scroller::-webkit-scrollbar-thumb:hover {
+            background: rgba(168, 134, 77, 0.85);
+        }
+
+        .gallery-scroller.is-dragging {
+            cursor: grabbing;
+            scroll-snap-type: none;
+            user-select: none;
+        }
+
+        /* Hide Scrollbar on Horizontal Mobile Nav */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Safe Area Support for Modern Mobile Browsers */
+        .safe-bottom {
+            padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+        }
