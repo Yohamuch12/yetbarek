@@ -2,10 +2,10 @@
             'use strict';
 
             // -----------------------------------------------------------------
-            // 1. CONFIGURATION (Paste your Google Sheet CSV & Scanner URL here)
+            // 1. CONFIGURATION (Google Sheet CSV & Scanner Settings)
             // -----------------------------------------------------------------
             const CONFIG = {
-                // Paste your Google Sheet "Publish to Web -> CSV" link or public Share link:
+                // Your published Google Sheet CSV URL:
                 googleSheetCsvUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSIR84D3M80A0Dy4NM8xID3htR4WjOgBnwqte2u7EGd-yNgKpuTV5DWXfjhM8zf0vmmxViLPW2nNrDn/pub?gid=0&single=true&output=csv',
                 // Optional: Full HTTPS URL to scanner.html (leave empty to auto-detect next to index.html)
                 scannerUrl: '',
@@ -38,6 +38,16 @@
                 }
             })();
 
+            const cachedGuests = (() => {
+                try {
+                    const raw = localStorage.getItem('wedding_guests_cache_v1');
+                    const parsed = raw ? JSON.parse(raw) : null;
+                    return Array.isArray(parsed) && parsed.length ? parsed : null;
+                } catch (_) {
+                    return null;
+                }
+            })();
+
             const state = {
                 coupleAm: CONFIG.coupleAm,
                 coupleEn: CONFIG.coupleEn,
@@ -45,7 +55,7 @@
                 weddingDateISO: CONFIG.weddingDateISO,
                 telegramUrl: CONFIG.telegramUrl,
                 sheetUrl: CONFIG.googleSheetCsvUrl || savedSheetUrl || '',
-                guests: FALLBACK_GUESTS.slice(),
+                guests: cachedGuests ? cachedGuests.slice() : FALLBACK_GUESTS.slice(),
                 guestId: urlGuestId || 'G245',
                 guestName: urlGuestName || 'Haymanot',
                 guestSeats: '1',
@@ -278,6 +288,7 @@
                     state.guests = parsed;
                     try {
                         localStorage.setItem('wedding_sheet_csv_url', raw);
+                        localStorage.setItem('wedding_guests_cache_v1', JSON.stringify(parsed));
                     } catch (_) { /* ignore */ }
 
                     applyActiveGuestFromList();
@@ -538,7 +549,7 @@
 
                         ctx.fillStyle = '#6E665E';
                         ctx.font = '400 18px sans-serif';
-                        ctx.fillText('East West | Gofa Mebrat, Addis Ababa', canvas.width / 2, 855);
+                        ctx.fillText('St. Estifanos Hall | Gurd Shola, Addis Ababa', canvas.width / 2, 855);
 
                         const link = document.createElement('a');
                         link.download = `Wedding-Pass-${state.guestId}.png`;
@@ -891,11 +902,17 @@
                 const flap = document.getElementById('posta-flap');
                 const card = document.getElementById('posta-card');
                 const seal = document.getElementById('posta-seal');
-                if (!cover) return;
 
-                if (!cover.classList.contains('is-opened')) {
-                    document.body.style.overflow = 'hidden';
+                // If cover is absent or already opened, immediately reveal the hero page
+                if (!cover || cover.classList.contains('is-opened')) {
+                    document.body.classList.remove('cover-locked');
+                    document.body.classList.add('hero-entered');
+                    document.body.style.overflow = '';
+                    return;
                 }
+
+                document.body.classList.add('cover-locked');
+                document.body.style.overflow = 'hidden';
 
                 const resetDragStyles = () => {
                     cover.classList.remove('is-interacting', 'is-pressed');
@@ -926,11 +943,21 @@
                         } catch (_) { /* ignore */ }
                     }
 
+                    // Stage 1: Crisp envelope seal burst, 3D flap unfold, and rising ivory card
                     cover.classList.add('is-opening');
+
+                    // Stage 2: Smoothly bloom the Hero right as the cover begins cross-fading out
+                    setTimeout(() => {
+                        window.scrollTo({ top: 0, behavior: 'auto' });
+                        document.body.classList.remove('cover-locked');
+                        document.body.classList.add('hero-entered');
+                    }, 780);
+
+                    // Stage 3: Unlock scroll & hide cover once the cross-fade finishes
                     setTimeout(() => {
                         cover.classList.add('is-opened');
                         document.body.style.overflow = '';
-                    }, 1550);
+                    }, 1360);
                 };
 
                 let touchStartX = 0;
@@ -1134,4 +1161,12 @@
             } else {
                 initApp();
             }
+
+            // Ensure deferred QRCode library always renders once loaded
+            window.addEventListener('load', () => {
+                const qrContainer = document.getElementById('guest-qr-code');
+                if (qrContainer && !qrContainer.querySelector('canvas, img')) {
+                    renderGuestQRCode();
+                }
+            });
         })();

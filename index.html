@@ -1,1432 +1,1515 @@
-<!DOCTYPE html>
-<html lang="am" class="scroll-smooth overflow-x-hidden"><head><script data-bard-client-injected="true">
-  document.addEventListener('input', (event) => {
-    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
-      const clonedDoc = document.cloneNode(true);
-      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
-      injectedScripts.forEach(el => el.remove());
-      window.parent.postMessage({
-        type: 'inlineEdit',
-        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
-      }, '*');
-    }
-  });
-</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
-</script><script data-bard-client-injected="true">(function() {
-  const SCROLL_KEYS = new Set([
-    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
-  ]);
-  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
-
-  function isTextEntryTarget(target) {
-    if (!target) return false;
-    const tagName = target.tagName;
-    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
-        tagName === 'SELECT' || target.isContentEditable === true;
-  }
-
-  // An element absorbs the key only if it both overflows on the axis being
-  // scrolled and is configured to scroll on that axis. The cheap dimension
-  // test runs first because getComputedStyle forces a style recalc, and this
-  // runs on every keypress. Each axis is read from its own longhand: the
-  // 'overflow' shorthand serializes as two values when the axes differ, which
-  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
-  function canScroll(node, horizontal) {
-    const overflows = horizontal ? node.scrollWidth > node.clientWidth
-                                 : node.scrollHeight > node.clientHeight;
-    if (!overflows) return false;
-    const style = window.getComputedStyle(node);
-    const overflow = horizontal ? style.overflowX : style.overflowY;
-    return overflow === 'auto' || overflow === 'scroll';
-  }
-
-  // Walks up from the event target so nested scrollers keep their behavior.
-  // <body> is included because pages that pin the root height make it the
-  // scroll container.
-  function hasScrollableAncestor(target, horizontal) {
-    let node = target;
-    while (node && node !== document.documentElement) {
-      if (canScroll(node, horizontal)) return true;
-      node = node.parentElement;
-    }
-    return false;
-  }
-
-  function rootCanScroll(horizontal) {
-    const scroller = document.scrollingElement || document.documentElement;
-    if (!scroller) return false;
-    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
-    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
-                      : scroller.scrollHeight > window.innerHeight + 1;
-  }
-
-  window.addEventListener('keydown', function(event) {
-    if (!SCROLL_KEYS.has(event.key)) return;
-    if (event.defaultPrevented) return;
-    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
-    // reserved for shortcuts, so none of them are scroll intent.
-    if (event.altKey || event.metaKey || event.ctrlKey) return;
-
-    const target = event.target;
-    if (isTextEntryTarget(target)) return;
-
-    // Anything that can still absorb the scroll gets to keep it.
-    const horizontal = HORIZONTAL_KEYS.has(event.key);
-    if (rootCanScroll(horizontal)) return;
-    if (hasScrollableAncestor(target, horizontal)) return;
-
-    event.preventDefault();
-  }, {capture: true, passive: false});
-})();</script><script data-bard-client-injected="true">
-let realOriginalGetUserMedia = null;
-if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-}
-
-(function() {
-  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
-    try {
-      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
-        get: function() {
-          return undefined; // Or throw an error
-        },
-        configurable: false
-      });
-    } catch (error) {
-      console.error("Error defining prototype getter:", error);
-    }
-  }
-})();
-
-(function() {
-  const pendingMediaResolvers = {};
-  let nextMediaPromiseId = 0;
-
-  function requestMediaPermissions(constraints) {
-    const mediaPromiseId = nextMediaPromiseId++;
-    const promise = new Promise((resolve, reject) => {
-      pendingMediaResolvers[mediaPromiseId] = (granted) => {
-        delete pendingMediaResolvers[mediaPromiseId];
-        resolve(granted);
-      };
-    });
-
-    window.parent.postMessage({
-      type: 'requestMediaPermission',
-      constraints: constraints,
-      promiseId: mediaPromiseId,
-    }, '*');
-
-    return promise;
-  }
-
-  let originalGetUserMedia = realOriginalGetUserMedia;
-
-  function interceptGetUserMedia() {
-    if (navigator.mediaDevices) {
-      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
-        value: function(constraints) {
-          return requestMediaPermissions(constraints).then((granted) => {
-            if (granted) {
-              if (originalGetUserMedia) {
-                return originalGetUserMedia(constraints);
-              } else {
-                throw new Error("Original getUserMedia not available.");
-              }
-            } else {
-              throw new DOMException('Permission denied', 'NotAllowedError');
-            }
-          });
-        },
-        writable: false,
-        configurable: false
-      });
-    }
-  }
-
-  interceptGetUserMedia();
-
-  const observer = new MutationObserver(function(mutationsList, observer) {
-    for (const mutation of mutationsList) {
-      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
-        interceptGetUserMedia();
-      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
-        interceptGetUserMedia();
-      } else if (mutation.type === 'childList' && mutation.addedNodes) {
-        mutation.addedNodes.forEach(node => {
-          if (node === navigator.mediaDevices) {
-            interceptGetUserMedia();
-          }
-        });
-      }
-    }
-  });
-
-  function interceptSpeechRecognition() {
-    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
-      return;
-    }
-
-    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    const SpeechRecognitionWrapper = function(...args) {
-      const recognizer = new OriginalSpeechRecognition(...args);
-      const originalStart = recognizer.start.bind(recognizer);
-
-      recognizer.start = function() {
-        requestMediaPermissions({ audio: true }).then(granted => {
-          if (granted) {
-            originalStart();
-          } else {
-            const errorEvent = new SpeechRecognitionErrorEvent('error');
-            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
-            recognizer.dispatchEvent(errorEvent);
-          }
-        });
-      };
-
-      return recognizer;
-    };
-
-    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
-    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
-
-    if (window.SpeechRecognition) {
-      window.SpeechRecognition = SpeechRecognitionWrapper;
-    }
-    if (window.webkitSpeechRecognition) {
-      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
-    }
-  }
-
-  interceptSpeechRecognition();
-
-  window.addEventListener('message', function(event) {
-    if (event.data) {
-      if (event.data.type === 'resolveMediaPermission') {
-        const { promiseId, granted } = event.data;
-        if (pendingMediaResolvers[promiseId]) {
-          pendingMediaResolvers[promiseId](granted);
-        }
-      }
-    }
-  });
-
-})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
-function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
-
- Copyright The Closure Library Authors.
- SPDX-License-Identifier: Apache-2.0
-*/
-function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
-let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
-null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
-G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
-16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
-(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
-(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
-url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
-</script><script data-bard-client-injected="true">((function(modelInformation) {
-  const originalFetch = window.fetch;
-  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
-  let googleLlmBaseApiUrls = [
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
-  ];
-  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-    );
-  });
-  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-
-  const pendingFetchResolvers = {};
-  let nextPromiseId = 0;
-
-  function handleStringInput(input, optionsArgument) {
-    const actualUrl = input;
-    const fetchCallArgs = [actualUrl, optionsArgument];
-    const effectiveOptions = optionsArgument || {};
-    const bodyForApiKeyCheck = effectiveOptions.body;
-    const bodyForPostMessage = effectiveOptions.body;
-    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
-  }
-
-  function handleRequestInput(input, optionsArgument) {
-    const actualUrl = input.url;
-    const fetchCallArgs = [input, optionsArgument];
-    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
-    let bodyForApiKeyCheck;
-    let bodyForPostMessage;
-
-    if (optionsArgument) {
-      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
-      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
-      if ('body' in optionsArgument) {
-        bodyForApiKeyCheck = optionsArgument.body;
-        bodyForPostMessage = optionsArgument.body;
-      } else {
-        bodyForApiKeyCheck = undefined;
-        bodyForPostMessage = input.body;
-      }
-    } else {
-      bodyForApiKeyCheck = undefined;
-      bodyForPostMessage = input.body;
-    }
-    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
-  }
-
-  window.fetch = function(input, optionsArgument) {
-    let actualUrl;
-    let fetchCallArgs;
-    let effectiveOptions = {};
-    let bodyForApiKeyCheck;
-    let bodyForPostMessage;
-
-    if (typeof input === 'string') {
-      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
-    } else if (input instanceof Request) {
-      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
-    } else {
-      return originalFetch.apply(window, [input, optionsArgument]);
-    }
-
-    effectiveOptions.method = effectiveOptions.method || 'GET';
-    if (!effectiveOptions.headers) {
-      effectiveOptions.headers = new Headers();
-    }
-
-
-    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
-      let apiKeyIsNull = true;
-
-      const regex = new RegExp("models/([^:]+)");
-      const modelNameMatch = actualUrl.match(regex);
-      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
-
-
-      try {
-        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
-        const apiKeyParam = urlObject.searchParams.get('key');
-        if (apiKeyParam) {
-          apiKeyIsNull = false;
-        }
-      } catch (e) {
-        // Continue checks even if URL parsing fails
-      }
-
-      if (apiKeyIsNull && effectiveOptions.headers) {
-        const h = new Headers(effectiveOptions.headers);
-        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
-        if (apiKeyHeaderValue) {
-          apiKeyIsNull = false;
-          return originalFetch.apply(window, fetchCallArgs);
-        }
-      }
-
-      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
-        try {
-          const bodyData = JSON.parse(bodyForApiKeyCheck);
-          if (bodyData && bodyData.apiKey) {
-            apiKeyIsNull = false;
-            return originalFetch.apply(window, fetchCallArgs);
-          }
-        } catch (e) {
-          // Ignore JSON parsing errors
-        }
-      }
-
-      if(apiKeyIsNull) {
-        const promiseId = nextPromiseId++;
-        const promise = new Promise((resolve) => {
-          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
-            delete pendingFetchResolvers[promiseId];
-            resolve(resolvedResponse);
-          };
-        });
-
-        let serializedBodyForPostMessage;
-        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
-            serializedBodyForPostMessage = bodyForPostMessage;
-        } else if (bodyForPostMessage instanceof ReadableStream) {
-            serializedBodyForPostMessage = null;
-        } else {
-            try {
-                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
-            } catch (e) {
-                serializedBodyForPostMessage = null;
-            }
-        }
-
-        const messageOptions = {
-            method: effectiveOptions.method,
-            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
-            body: serializedBodyForPostMessage
-        };
-
-        window.parent.postMessage({
-          type: 'requestFetch',
-          url: actualUrl,
-          modelName: modelName,
-          options: messageOptions,
-          promiseId: promiseId,
-        }, '*');
-
-        return promise;
-      }
-      return originalFetch.apply(window, fetchCallArgs);
-    }
-    return originalFetch.apply(window, fetchCallArgs);
-  };
-
-  window.addEventListener('message', function(event) {
-    if (event.data && event.data.type === 'resolveFetch') {
-      const { promiseId, response } = event.data;
-      if (pendingFetchResolvers[promiseId]) {
-        try {
-          const reconstructedResponse = new Response(response.body, {
-            status: response.status,
-            statusText: response.statusText,
-            headers: new Headers(response.headers),
-          });
-          pendingFetchResolvers[promiseId](reconstructedResponse);
-        } catch (error) {
-          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
-        }
-      }
-    }
-  });
-
-}))({"textModelName":"gemini-3.5-flash-lite","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025","gemini-3-flash-preview","gemini-3.8-flash"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
-  const OVERLAY_SELECTOR =
-    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
-
-  function isVisibleOverlay(element) {
-    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
-      return false;
-    }
-    if (window.getComputedStyle(element).visibility === 'hidden') {
-      return false;
-    }
-    for (let cur = element; cur; cur = cur.parentElement) {
-      if (window.getComputedStyle(cur).display === 'none') {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  function hasOpenOverlay() {
-    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
-    for (let i = 0; i < candidates.length; i++) {
-      if (isVisibleOverlay(candidates[i])) {
-        return true;
-      }
-    }
-    try {
-      if (document.querySelector('[popover]:popover-open')) {
-        return true;
-      }
-    } catch (e) {
-      // Ignore engines that do not support :popover-open.
-    }
-    return false;
-  }
-
-  function isNonEmptySearchInput(target) {
-    return (
-      Boolean(target) &&
-      target.tagName === 'INPUT' &&
-      typeof target.type === 'string' &&
-      target.type.toLowerCase() === 'search' &&
-      typeof target.value === 'string' &&
-      target.value.length > 0
-    );
-  }
-
-  function shouldIgnoreEscape(event) {
-    return (
-      event.key !== 'Escape' ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      event.isComposing ||
-      event.repeat ||
-      event.keyCode === 229 ||
-      isNonEmptySearchInput(event.target)
-    );
-  }
-
-  let shouldIgnoreCaptureState = false;
-
-  window.addEventListener(
-    'keydown',
-    function(event) {
-      if (event.key === 'Escape') {
-        shouldIgnoreCaptureState =
-          hasOpenOverlay() || isNonEmptySearchInput(event.target);
-      }
-    },
-    {capture: true},
-  );
-
-  window.addEventListener('keydown', function(event) {
-    if (
-      shouldIgnoreEscape(event) ||
-      event.defaultPrevented ||
-      shouldIgnoreCaptureState
-    ) {
-      return;
-    }
-    const wasBlockedOnCapture = shouldIgnoreCaptureState;
-    queueMicrotask(function() {
-      if (event.defaultPrevented || wasBlockedOnCapture) {
-        return;
-      }
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({'type': 'escapeKey'}, '*');
-      }
-    });
-  });
-})();</script><script data-bard-client-injected="true">(function() {
-  function normalizeSlug(str) {
-    try {
-      return str
-        .trim()
-        .toLowerCase()
-        .replace(/[^p{L}p{N}s_-]/gu, '')
-        .replace(/s+/g, '-');
-    } catch (e) {
-      return str
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9s_-]/g, '')
-        .replace(/s+/g, '-');
-    }
-  }
-
-  function findTargetElement(hash) {
-    if (!hash || hash === '#') {
-      return null;
-    }
-    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
-    let decodedId = rawId;
-    try {
-      decodedId = decodeURIComponent(rawId);
-    } catch (e) {
-      // Ignore URI malformed errors.
-    }
-
-    // 1. Direct ID match (raw and decoded).
-    let target = document.getElementById(rawId) || document.getElementById(decodedId);
-    if (target) {
-      return target;
-    }
-
-    // 2. Name attribute match (<a name="...">).
-    try {
-      if (typeof CSS !== 'undefined' && CSS.escape) {
-        target =
-          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
-          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
-      } else {
-        const namedElements = document.getElementsByName(rawId);
-        if (namedElements && namedElements.length > 0) {
-          return namedElements[0];
-        }
-      }
-    } catch (e) {
-      // Ignore querySelector syntax errors.
-    }
-    if (target) {
-      return target;
-    }
-
-    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
-    const targetSlug = normalizeSlug(decodedId);
-    if (targetSlug) {
-      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
-        if (normalizeSlug(heading.textContent || '') === targetSlug) {
-          return heading;
-        }
-      }
-    }
-
-    return null;
-  }
-
-  document.addEventListener('click', function(event) {
-    const target = event.target;
-    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
-    if (!anchor) {
-      return;
-    }
-
-    const href = anchor.getAttribute('href');
-    if (
-      !href ||
-      href.trim().toLowerCase().startsWith('javascript:') ||
-      anchor.hasAttribute('download')
-    ) {
-      return;
-    }
-
-    // Check if the link is an in-page hash / anchor link.
-    if (href.startsWith('#')) {
-      event.preventDefault();
-      const targetElement = findTargetElement(href);
-      if (targetElement) {
-        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
-      }
-      return;
-    }
-
-    // Check if the URL has the same origin/pathname but with a hash.
-    try {
-      const url = new URL(anchor.href, window.location.href);
-      if (
-        url.hash &&
-        url.origin === window.location.origin &&
-        url.pathname === window.location.pathname
-      ) {
-        event.preventDefault();
-        const targetElement = findTargetElement(url.hash);
-        if (targetElement) {
-          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
-        }
-        return;
-      }
-    } catch (e) {
-      // Fall through if URL parsing fails.
-    }
-
-    // For all external or full navigation links, prevent iframe-level navigation
-    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
-    // safely in a new tab/window.
-    if (anchor.target !== '_blank') {
-      event.preventDefault();
-      window.open(anchor.href, '_blank', 'noopener,noreferrer');
-    }
-  }, {capture: true});
-})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
-</script><script data-bard-client-injected="true">(function() {
-  const originalConsoleLog = console.log;
-  const originalConsoleError = console.error;
-
-    /**
-   * Normalizes an error event or a promise rejection reason into a structured error object.
-   * @param {*} errorEventOrReason The error object or reason.
-   * @return {object} Structured error data { message, name, stack }.
-   */
-  function getErrorObject(errorEventOrReason) {
-    if (errorEventOrReason instanceof Error) {
-      return {
-        message: errorEventOrReason.message,
-        name: errorEventOrReason.name,
-        stack: errorEventOrReason.stack,
-      };
-    }
-    // Fallback for non-Error objects.
-    try {
-      return {
-        message: JSON.stringify(errorEventOrReason),
-        name: 'UnknownErrorType',
-        stack: null,
-      };
-    } catch (e) {
-      return {
-        message: String(errorEventOrReason),
-        name: 'UnknownErrorTypeNonStringifiable',
-        stack: null,
-      };
-    }
-  }
-
-  /**
-   * Converts an array of arguments (from log/error) into a single string.
-   * Handles Error objects specially to include their message and stack.
-   * @param {Array<*>} args - Arguments passed to console methods.
-   * @return {string} A string representation of the arguments.
-   */
-  function stringifyArgs(args) {
-    return args
-      .map((arg) => {
-        if (arg instanceof Error) {
-          const {message, stack} = arg;
-          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
-        }
-        if (typeof arg === 'object' && arg !== null) {
-          try {
-            return JSON.stringify(arg);
-          } catch (error) {
-            return '[Circular Object]';
-          }
-        } else {
-          return String(arg);
-        }
-      })
-      .join(' ');
-  }
-
-  console.log = function(...args) {
-    const logString = stringifyArgs(args);
-    window.parent.postMessage({ type: 'log', message: logString }, '*');
-    originalConsoleLog.apply(console, args);
-  };
-
-  console.error = function(...args) {
-    let errorData;
-    if (args.length > 0 && args[0] instanceof Error) {
-      const err = args[0];
-      // If the first arg is an Error, capture its details.
-      errorData = {
-        type: 'error',
-        source: 'CONSOLE_ERROR',
-        ...getErrorObject(err),
-        rawArgsString: stringifyArgs(args.slice(1)),
-        timestamp: new Date().toISOString(),
-      };
-    } else {
-      // If not an Error object, treat all args as a general error message.
-      errorData = {
-        type: 'error',
-        source: 'CONSOLE_ERROR',
-        message: stringifyArgs(args),
-        name: 'ConsoleLoggedError',
-        stack: null,
-        timestamp: new Date().toISOString(),
-      };
-    }
-    window.parent.postMessage(errorData, '*');
-    originalConsoleError.apply(console, args);
-  };
-
-  // Listen for global unhandled synchronous errors.
-  window.addEventListener('error', function(event) {
-    const errorDetails = event.error ? getErrorObject(event.error) : {
-      message: event.message,
-      name: 'GlobalError',
-      stack: null,
-      filename: event.filename,
-      lineno: event.lineno,
-      colno: event.colno,
-    };
-
-    window.parent.postMessage({
-      type: 'error',
-      source: 'global',
-      ...errorDetails,
-      message: errorDetails.message || event.message,
-      timestamp: new Date().toISOString(),
-    }, '*');
-  });
-
-  // Listen for unhandled promise rejections (asynchronous errors).
-  window.addEventListener('unhandledrejection', function(event) {
-    const errorDetails = getErrorObject(event.reason);
-
-    window.parent.postMessage({
-      type: 'error',
-      source: 'unhandledrejection',
-      ...errorDetails,
-      message: errorDetails.message || 'Unhandled Promise Rejection',
-      timestamp: new Date().toISOString(),
-    }, '*');
-  });
-
-})();</script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!doctype html>
+<html lang="am" class="scroll-smooth overflow-x-hidden">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <title>የጋብቻ ጥሪ | ይትባረክ እና ሃና</title>
 
-    <!-- Google Fonts: Cormorant Garamond, Plus Jakarta Sans & Noto Serif Ethiopic -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Noto+Serif+Ethiopic:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+    <!-- Preconnect Hints for Faster Fonts & Google Sheet Loading -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+    <link rel="preconnect" href="https://docs.google.com" crossorigin="" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&amp;family=Noto+Serif+Ethiopic:wght@400;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap"
+      rel="stylesheet"
+      media="all"
+      onload="this.media = 'all'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&amp;family=Noto+Serif+Ethiopic:wght@400;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
 
-    <!-- External Libraries: Tailwind CSS, QRCode.js, and JSZip -->
+    <!-- External Libraries: Tailwind CSS & deferred QRCode.js (JSZip loads only when exporting) -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
-    
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
+      defer=""
+      crossorigin="anonymous"
+    ></script>
 
     <!-- Tailwind Theme Configuration -->
     <script id="tailwind-config-block">
+      if (typeof tailwind !== "undefined") {
         tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        ivory: '#FAF7F2',
-                        cream: '#F4EFE6',
-                        champagne: '#C6A46C',
-                        champagneDark: '#A8864D',
-                        sage: '#7D8F7B',
-                        sageLight: '#EEF2ED',
-                        charcoal: '#2E2A26',
-                        muted: '#6E665E'
-                    },
-                    fontFamily: {
-                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
-                        sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
-                        ethiopic: ['"Noto Serif Ethiopic"', 'serif']
-                    },
-                    boxShadow: {
-                        soft: '0 10px 35px -10px rgba(46, 42, 38, 0.08)',
-                        card: '0 4px 20px -4px rgba(198, 164, 108, 0.14)'
-                    }
-                }
-            }
+          theme: {
+            extend: {
+              colors: {
+                ivory: "#FAF7F2",
+                cream: "#F4EFE6",
+                champagne: "#C6A46C",
+                champagneDark: "#A8864D",
+                sage: "#7D8F7B",
+                sageLight: "#EEF2ED",
+                charcoal: "#2E2A26",
+                muted: "#6E665E",
+              },
+              fontFamily: {
+                serif: ['"Cormorant Garamond"', "Georgia", "serif"],
+                sans: ['"Plus Jakarta Sans"', "Inter", "sans-serif"],
+                ethiopic: ['"Noto Serif Ethiopic"', "serif"],
+              },
+              boxShadow: {
+                soft: "0 10px 35px -10px rgba(46, 42, 38, 0.08)",
+                card: "0 4px 20px -4px rgba(198, 164, 108, 0.14)",
+              },
+            },
+          },
         };
+      }
     </script>
 
     <!-- Custom CSS (Exported cleanly to style.css) -->
-    <link rel="stylesheet" href="style.css">
-<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:"Plus Jakarta Sans", Inter, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.inset-x-0{left:0px;right:0px}.-left-4{left:-1rem}.-right-4{right:-1rem}.bottom-0{bottom:0px}.bottom-2{bottom:0.5rem}.bottom-20{bottom:5rem}.bottom-5{bottom:1.25rem}.bottom-\[10\%\]{bottom:10%}.left-1\/2{left:50%}.left-2\.5{left:0.625rem}.left-3{left:0.75rem}.left-4{left:1rem}.left-\[5\%\]{left:5%}.right-0{right:0px}.right-3{right:0.75rem}.right-4{right:1rem}.right-5{right:1.25rem}.right-\[5\%\]{right:5%}.top-0{top:0px}.top-1\/2{top:50%}.top-2{top:0.5rem}.top-4{top:1rem}.top-6{top:1.5rem}.top-\[54\%\]{top:54%}.top-\[8\%\]{top:8%}.z-10{z-index:10}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.order-1{order:1}.order-2{order:2}.mx-2{margin-left:0.5rem;margin-right:0.5rem}.mx-auto{margin-left:auto;margin-right:auto}.my-2{margin-top:0.5rem;margin-bottom:0.5rem}.mb-1{margin-bottom:0.25rem}.mb-10{margin-bottom:2.5rem}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.mb-8{margin-bottom:2rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-16{margin-top:4rem}.mt-2{margin-top:0.5rem}.mt-2\.5{margin-top:0.625rem}.mt-3{margin-top:0.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.mt-7{margin-top:1.75rem}.mt-8{margin-top:2rem}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.aspect-\[1\.52\/1\]{aspect-ratio:1.52/1}.aspect-\[4\/5\]{aspect-ratio:4/5}.h-1\.5{height:0.375rem}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-14{height:3.5rem}.h-2{height:0.5rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-7{height:1.75rem}.h-\[100dvh\]{height:100dvh}.h-\[56\%\]{height:56%}.h-full{height:100%}.h-px{height:1px}.max-h-48{max-height:12rem}.max-h-\[290px\]{max-height:290px}.max-h-\[78dvh\]{max-height:78dvh}.max-h-\[90dvh\]{max-height:90dvh}.min-h-screen{min-height:100vh}.min-h-0{min-height:0px}.min-h-\[164px\]{min-height:164px}.min-h-\[300px\]{min-height:300px}.min-h-\[40px\]{min-height:40px}.min-h-\[42px\]{min-height:42px}.min-h-\[44px\]{min-height:44px}.min-h-\[46px\]{min-height:46px}.min-h-\[48px\]{min-height:48px}.w-0\.5{width:0.125rem}.w-1\.5{width:0.375rem}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-14{width:3.5rem}.w-2{width:0.5rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-7{width:1.75rem}.w-full{width:100%}.w-\[78vw\]{width:78vw}.min-w-\[164px\]{min-width:164px}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-4xl{max-width:56rem}.max-w-6xl{max-width:72rem}.max-w-\[390px\]{max-width:390px}.max-w-full{max-width:100%}.max-w-md{max-width:28rem}.max-w-xl{max-width:36rem}.max-w-\[340px\]{max-width:340px}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-translate-y-1\/2{--tw-translate-y:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-x-full{--tw-translate-x:100%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.transform{transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-grab{cursor:grab}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.resize-none{resize:none}.snap-center{scroll-snap-align:center}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-7{grid-template-columns:repeat(7, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.flex-nowrap{flex-wrap:nowrap}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-6{gap:1.5rem}.gap-8{gap:2rem}.space-y-10 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(2.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(2.5rem * var(--tw-space-y-reverse))}.space-y-16 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(4rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(4rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.space-y-8 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(2rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(2rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.overflow-x-hidden{overflow-x:hidden}.scroll-smooth{scroll-behavior:smooth}.whitespace-nowrap{white-space:nowrap}.break-words{overflow-wrap:break-word}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-\[\#C6A46C\]\/30{border-color:rgb(198 164 108 / 0.3)}.border-champagne\/15{border-color:rgb(198 164 108 / 0.15)}.border-champagne\/20{border-color:rgb(198 164 108 / 0.2)}.border-champagne\/25{border-color:rgb(198 164 108 / 0.25)}.border-champagne\/30{border-color:rgb(198 164 108 / 0.3)}.border-champagne\/35{border-color:rgb(198 164 108 / 0.35)}.bg-\[\#D6B26E\]\/35{background-color:rgb(214 178 110 / 0.35)}.bg-black\/40{background-color:rgb(0 0 0 / 0.4)}.bg-champagne{--tw-bg-opacity:1;background-color:rgb(198 164 108 / var(--tw-bg-opacity, 1))}.bg-champagne\/15{background-color:rgb(198 164 108 / 0.15)}.bg-champagne\/30{background-color:rgb(198 164 108 / 0.3)}.bg-champagne\/40{background-color:rgb(198 164 108 / 0.4)}.bg-charcoal{--tw-bg-opacity:1;background-color:rgb(46 42 38 / var(--tw-bg-opacity, 1))}.bg-charcoal\/40{background-color:rgb(46 42 38 / 0.4)}.bg-charcoal\/70{background-color:rgb(46 42 38 / 0.7)}.bg-charcoal\/90{background-color:rgb(46 42 38 / 0.9)}.bg-cream{--tw-bg-opacity:1;background-color:rgb(244 239 230 / var(--tw-bg-opacity, 1))}.bg-ivory{--tw-bg-opacity:1;background-color:rgb(250 247 242 / var(--tw-bg-opacity, 1))}.bg-ivory\/40{background-color:rgb(250 247 242 / 0.4)}.bg-ivory\/60{background-color:rgb(250 247 242 / 0.6)}.bg-ivory\/70{background-color:rgb(250 247 242 / 0.7)}.bg-ivory\/90{background-color:rgb(250 247 242 / 0.9)}.bg-sage{--tw-bg-opacity:1;background-color:rgb(125 143 123 / var(--tw-bg-opacity, 1))}.bg-sageLight{--tw-bg-opacity:1;background-color:rgb(238 242 237 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-white\/60{background-color:rgb(255 255 255 / 0.6)}.bg-white\/90{background-color:rgb(255 255 255 / 0.9)}.bg-white\/95{background-color:rgb(255 255 255 / 0.95)}.bg-ivory\/80{background-color:rgb(250 247 242 / 0.8)}.bg-gradient-to-t{background-image:linear-gradient(to top, var(--tw-gradient-stops))}.from-charcoal\/55{--tw-gradient-from:rgb(46 42 38 / 0.55) var(--tw-gradient-from-position);--tw-gradient-to:rgb(46 42 38 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-charcoal\/60{--tw-gradient-from:rgb(46 42 38 / 0.6) var(--tw-gradient-from-position);--tw-gradient-to:rgb(46 42 38 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-charcoal\/15{--tw-gradient-to:rgb(46 42 38 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), rgb(46 42 38 / 0.15) var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-transparent{--tw-gradient-to:transparent var(--tw-gradient-to-position)}.object-contain{object-fit:contain}.object-cover{object-fit:cover}.object-top{object-position:top}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-2{padding-bottom:0.5rem}.pb-4{padding-bottom:1rem}.pl-12{padding-left:3rem}.pr-1{padding-right:0.25rem}.pt-1{padding-top:0.25rem}.pt-2{padding-top:0.5rem}.pt-3{padding-top:0.75rem}.pt-4{padding-top:1rem}.pt-6{padding-top:1.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-ethiopic{font-family:"Noto Serif Ethiopic", serif}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.font-sans{font-family:"Plus Jakarta Sans", Inter, sans-serif}.font-serif{font-family:"Cormorant Garamond", Georgia, serif}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-\[0\.15em\]{letter-spacing:0.15em}.tracking-\[0\.18em\]{letter-spacing:0.18em}.tracking-\[0\.24em\]{letter-spacing:0.24em}.tracking-\[0\.26em\]{letter-spacing:0.26em}.tracking-\[0\.28em\]{letter-spacing:0.28em}.tracking-\[0\.2em\]{letter-spacing:0.2em}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.text-charcoal{--tw-text-opacity:1;color:rgb(46 42 38 / var(--tw-text-opacity, 1))}.text-\[\#171411\]{--tw-text-opacity:1;color:rgb(23 20 17 / var(--tw-text-opacity, 1))}.text-\[\#D9BC84\]{--tw-text-opacity:1;color:rgb(217 188 132 / var(--tw-text-opacity, 1))}.text-\[\#D9BC84\]\/80{color:rgb(217 188 132 / 0.8)}.text-\[\#E9D7B5\]{--tw-text-opacity:1;color:rgb(233 215 181 / var(--tw-text-opacity, 1))}.text-champagne{--tw-text-opacity:1;color:rgb(198 164 108 / var(--tw-text-opacity, 1))}.text-champagneDark{--tw-text-opacity:1;color:rgb(168 134 77 / var(--tw-text-opacity, 1))}.text-champagneDark\/80{color:rgb(168 134 77 / 0.8)}.text-charcoal\/90{color:rgb(46 42 38 / 0.9)}.text-ivory{--tw-text-opacity:1;color:rgb(250 247 242 / var(--tw-text-opacity, 1))}.text-muted{--tw-text-opacity:1;color:rgb(110 102 94 / var(--tw-text-opacity, 1))}.text-sage{--tw-text-opacity:1;color:rgb(125 143 123 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-white\/85{color:rgb(255 255 255 / 0.85)}.text-white\/95{color:rgb(255 255 255 / 0.95)}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-0{opacity:0}.opacity-40{opacity:0.4}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-card{--tw-shadow:0 4px 20px -4px rgba(198, 164, 108, 0.14);--tw-shadow-colored:0 4px 20px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-soft{--tw-shadow:0 10px 35px -10px rgba(46, 42, 38, 0.08);--tw-shadow-colored:0 10px 35px -10px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.ring-4{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(4px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.ring-2{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.ring-ivory{--tw-ring-opacity:1;--tw-ring-color:rgb(250 247 242 / var(--tw-ring-opacity, 1))}.ring-champagne\/40{--tw-ring-color:rgb(198 164 108 / 0.4)}.drop-shadow-\[0_8px_18px_rgba\(0\2c 0\2c 0\2c 0\.45\)\]{--tw-drop-shadow:drop-shadow(0 8px 18px rgba(0,0,0,0.45));filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-\[2px\]{--tw-backdrop-blur:blur(2px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.duration-500{transition-duration:500ms}.selection\:bg-champagne\/25 *::selection{background-color:rgb(198 164 108 / 0.25)}.selection\:bg-champagne\/25::selection{background-color:rgb(198 164 108 / 0.25)}.hover\:border-\[\#C6A46C\]\/65:hover{border-color:rgb(198 164 108 / 0.65)}.hover\:bg-champagne:hover{--tw-bg-opacity:1;background-color:rgb(198 164 108 / var(--tw-bg-opacity, 1))}.hover\:bg-champagne\/20:hover{background-color:rgb(198 164 108 / 0.2)}.hover\:bg-champagneDark:hover{--tw-bg-opacity:1;background-color:rgb(168 134 77 / var(--tw-bg-opacity, 1))}.hover\:bg-charcoal\/90:hover{background-color:rgb(46 42 38 / 0.9)}.hover\:bg-cream:hover{--tw-bg-opacity:1;background-color:rgb(244 239 230 / var(--tw-bg-opacity, 1))}.hover\:bg-sage\/90:hover{background-color:rgb(125 143 123 / 0.9)}.hover\:bg-white\/25:hover{background-color:rgb(255 255 255 / 0.25)}.hover\:bg-white\/80:hover{background-color:rgb(255 255 255 / 0.8)}.hover\:text-charcoal:hover{--tw-text-opacity:1;color:rgb(46 42 38 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.focus\:border-champagne:focus{--tw-border-opacity:1;border-color:rgb(198 164 108 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-champagne:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(198 164 108 / var(--tw-ring-opacity, 1))}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:scale-105{--tw-scale-x:1.05;--tw-scale-y:1.05;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width: 640px){.sm\:bottom-6{bottom:1.5rem}.sm\:left-6{left:1.5rem}.sm\:right-6{right:1.5rem}.sm\:mb-12{margin-bottom:3rem}.sm\:flex{display:flex}.sm\:aspect-\[4\/4\.3\]{aspect-ratio:4/4.3}.sm\:h-16{height:4rem}.sm\:w-16{width:4rem}.sm\:w-\[380px\]{width:380px}.sm\:max-w-\[420px\]{max-width:420px}.sm\:max-w-none{max-width:none}.sm\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:gap-2{gap:0.5rem}.sm\:gap-5{gap:1.25rem}.sm\:gap-6{gap:1.5rem}.sm\:gap-8{gap:2rem}.sm\:space-y-24 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(6rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(6rem * var(--tw-space-y-reverse))}.sm\:p-10{padding:2.5rem}.sm\:p-3\.5{padding:0.875rem}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:p-8{padding:2rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:py-12{padding-top:3rem;padding-bottom:3rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-5xl{font-size:3rem;line-height:1}.sm\:text-\[11px\]{font-size:11px}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}.sm\:text-xs{font-size:0.75rem;line-height:1rem}}@media (min-width: 768px){.md\:left-1\/2{left:50%}.md\:top-1\/2{top:50%}.md\:col-span-2{grid-column:span 2 / span 2}.md\:block{display:block}.md\:w-1\/2{width:50%}.md\:w-\[420px\]{width:420px}.md\:-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.md\:-translate-y-1\/2{--tw-translate-y:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:flex-row{flex-direction:row}.md\:items-center{align-items:center}.md\:pl-0{padding-left:0px}.md\:pl-10{padding-left:2.5rem}.md\:pr-10{padding-right:2.5rem}.md\:text-right{text-align:right}}@media (min-width: 1024px){.lg\:-left-5{left:-1.25rem}.lg\:-right-5{right:-1.25rem}.lg\:col-span-1{grid-column:span 1 / span 1}.lg\:col-span-6{grid-column:span 6 / span 6}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.lg\:gap-12{gap:3rem}.lg\:p-10{padding:2.5rem}.lg\:p-12{padding:3rem}.lg\:px-8{padding-left:2rem;padding-right:2rem}.lg\:text-left{text-align:left}}</style></head>
-<body class="bg-paper-pattern min-h-screen text-charcoal antialiased selection:bg-champagne/25" style="">
-
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body
+    class="bg-paper-pattern min-h-screen text-charcoal antialiased selection:bg-champagne/25 cover-locked"
+  >
     <!-- 1. OPENING ENVELOPE / POSTA COVER SCREEN (Minimal dark posta — tap or swipe up on mobile to open) -->
-    <div id="opening-cover" role="button" tabindex="0" aria-label="ለመክፈት ይንኩ ወይም ወደ ላይ ይጎትቱ - Tap or swipe up to open" class="fixed inset-0 z-50 flex flex-col items-center justify-center px-5 py-8 text-center overflow-hidden cursor-pointer select-none">
-        <div class="posta-stage w-full max-w-[390px] sm:max-w-[420px] flex flex-col items-center">
-            <!-- Minimal Subtle Top Eyebrow -->
-            <p class="posta-hint font-ethiopic text-[11px] sm:text-xs tracking-[0.28em] uppercase text-[#D9BC84]/80 mb-6">
-                የሠርግ ጥሪ • WEDDING INVITATION
+    <div
+      id="opening-cover"
+      role="button"
+      tabindex="0"
+      aria-label="ለመክፈት ይንኩ ወይም ወደ ላይ ይጎትቱ - Tap or swipe up to open"
+      class="fixed inset-0 z-50 flex flex-col items-center justify-center px-5 py-8 text-center overflow-hidden cursor-pointer select-none"
+    >
+      <div
+        class="posta-stage w-full max-w-[390px] sm:max-w-[420px] flex flex-col items-center"
+      >
+        <!-- Minimal Subtle Top Eyebrow -->
+        <p
+          class="posta-hint font-ethiopic text-[11px] sm:text-xs tracking-[0.28em] uppercase text-[#D9BC84]/80 mb-6"
+        >
+          የሠርግ ጥሪ • WEDDING INVITATION
+        </p>
+
+        <!-- 3D Minimal Dark Posta / Envelope -->
+        <div
+          id="posta-envelope"
+          class="posta-envelope relative w-full aspect-[1.52/1] max-h-[290px]"
+        >
+          <!-- Envelope Back -->
+          <div class="posta-back absolute inset-0 rounded-2xl"></div>
+
+          <!-- Inner Warm Ivory Postcard (Glides smoothly out on open) -->
+          <div
+            id="posta-card"
+            class="posta-card absolute left-[5%] right-[5%] top-[8%] bottom-[10%] rounded-xl px-5 py-4 flex flex-col items-center justify-center text-center"
+          >
+            <h1
+              id="cover-couple-am"
+              class="font-ethiopic text-xl sm:text-2xl font-semibold text-charcoal leading-snug"
+            >
+              ይትባረክ እና ሃና
+            </h1>
+            <p
+              id="cover-couple-en"
+              class="font-serif text-xs sm:text-sm tracking-[0.24em] uppercase text-champagneDark mt-0.5"
+            >
+              YETBAREK &amp; HANA
             </p>
+            <div class="w-10 h-px bg-champagne/40 my-2"></div>
+            <p
+              id="cover-card-date"
+              class="font-ethiopic text-[11px] text-muted tracking-wider"
+            >
+              ጥር 2, 2019 • JANUARY 10, 2027
+            </p>
+          </div>
 
-            <!-- 3D Minimal Dark Posta / Envelope -->
-            <div id="posta-envelope" class="posta-envelope relative w-full aspect-[1.52/1] max-h-[290px]" style="--tilt-x: 0deg; --tilt-y: 0deg; --sheen-x: 50%; --sheen-y: 35%;">
-                <!-- Envelope Back -->
-                <div class="posta-back absolute inset-0 rounded-2xl"></div>
+          <!-- Front Envelope Pocket (Ultra-Minimal — No Guest Name) -->
+          <div
+            class="posta-pocket absolute inset-0 rounded-2xl overflow-hidden pointer-events-none"
+          >
+            <!-- Minimal Hairline Gold Envelope Folds -->
+            <svg
+              class="absolute inset-0 w-full h-full"
+              viewBox="0 0 420 276"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <polygon points="0,0 210,148 0,276" fill="#181512"></polygon>
+              <polygon points="420,0 210,148 420,276" fill="#181512"></polygon>
+              <polygon points="0,276 210,124 420,276" fill="#141210"></polygon>
+              <polyline
+                points="0,276 210,124 420,276"
+                fill="none"
+                stroke="rgba(214, 178, 110, 0.28)"
+                stroke-width="1"
+              ></polyline>
+              <line
+                x1="0"
+                y1="0"
+                x2="178"
+                y2="126"
+                stroke="rgba(214, 178, 110, 0.16)"
+                stroke-width="1"
+              ></line>
+              <line
+                x1="420"
+                y1="0"
+                x2="242"
+                y2="126"
+                stroke="rgba(214, 178, 110, 0.16)"
+                stroke-width="1"
+              ></line>
+            </svg>
 
-                <!-- Inner Warm Ivory Postcard (Glides smoothly out on open) -->
-                <div id="posta-card" class="posta-card absolute left-[5%] right-[5%] top-[8%] bottom-[10%] rounded-xl px-5 py-4 flex flex-col items-center justify-center text-center">
-                    <span class="text-[10px] tracking-[0.26em] uppercase text-champagneDark/80 font-medium mb-1">
-                        
-                    </span>
-                    <h1 id="cover-couple-am" class="font-ethiopic text-xl sm:text-2xl font-semibold text-charcoal leading-snug">ይትባረክ እና ሃና</h1>
-                    <p id="cover-couple-en" class="font-serif text-xs sm:text-sm tracking-[0.24em] uppercase text-champagneDark mt-0.5">YETBAREK &amp; HANA</p>
-                    <div class="w-10 h-px bg-champagne/40 my-2"></div>
-                    <p id="cover-card-date" class="font-ethiopic text-[11px] text-muted tracking-wider">ጥር 2, 2019 • JANUARY 10, 2027</p>
-                </div>
+            <!-- Interactive Gold Foil Sheen (Follows Touch/Pointer Tilt) -->
+            <div class="posta-sheen absolute inset-0"></div>
 
-                <!-- Front Envelope Pocket (Ultra-Minimal — No Guest Name) -->
-                <div class="posta-pocket absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
-                    <!-- Minimal Hairline Gold Envelope Folds -->
-                    <svg class="absolute inset-0 w-full h-full" viewBox="0 0 420 276" preserveAspectRatio="none" aria-hidden="true">
-                        <polygon points="0,0 210,148 0,276" fill="#181512"></polygon>
-                        <polygon points="420,0 210,148 420,276" fill="#181512"></polygon>
-                        <polygon points="0,276 210,124 420,276" fill="#141210"></polygon>
-                        <polyline points="0,276 210,124 420,276" fill="none" stroke="rgba(214, 178, 110, 0.28)" stroke-width="1"></polyline>
-                        <line x1="0" y1="0" x2="178" y2="126" stroke="rgba(214, 178, 110, 0.16)" stroke-width="1"></line>
-                        <line x1="420" y1="0" x2="242" y2="126" stroke="rgba(214, 178, 110, 0.16)" stroke-width="1"></line>
-                    </svg>
-
-                    <!-- Interactive Gold Foil Sheen (Follows Touch/Pointer Tilt) -->
-                    <div class="posta-sheen absolute inset-0"></div>
-
-                    <!-- Minimal Decorative Gold Accent Line -->
-                    <div class="absolute inset-x-0 bottom-5 sm:bottom-6 z-10 flex flex-col items-center justify-center">
-                        <span class="w-10 h-px bg-[#D6B26E]/35"></span>
-                    </div>
-                </div>
-
-                <!-- Top Triangular Posta Flap (Unfolds seamlessly in 3D & responds to swipe-up) -->
-                <div id="posta-flap" class="posta-flap absolute inset-x-0 top-0 h-[56%] pointer-events-none">
-                    <svg class="w-full h-full drop-shadow-[0_8px_18px_rgba(0,0,0,0.45)]" viewBox="0 0 420 155" preserveAspectRatio="none" aria-hidden="true">
-                        <defs>
-                            <linearGradient id="postaFlapGrad" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stop-color="#211D19"></stop>
-                                <stop offset="100%" stop-color="#15120F"></stop>
-                            </linearGradient>
-                        </defs>
-                        <polygon points="0,0 420,0 210,152" fill="url(#postaFlapGrad)"></polygon>
-                        <polyline points="2,1 210,151 418,1" fill="none" stroke="rgba(214, 178, 110, 0.42)" stroke-width="1.2"></polyline>
-                    </svg>
-                </div>
-
-                <!-- Minimal Brushed Gold Wax Seal with Monogram -->
-                <div id="posta-seal" class="posta-seal absolute left-1/2 top-[54%] w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center">
-                    <span id="cover-monogram" class="font-ethiopic text-base sm:text-lg tracking-wider text-[#171411] font-bold">ይ &amp; ሃ</span>
-                </div>
+            <!-- Minimal Decorative Gold Accent Line -->
+            <div
+              class="absolute inset-x-0 bottom-5 sm:bottom-6 z-10 flex flex-col items-center justify-center"
+            >
+              <span class="w-10 h-px bg-[#D6B26E]/35"></span>
             </div>
+          </div>
 
-            <!-- Interactive Mobile Touch / Swipe Prompt Below Posta -->
-            <button id="open-invite-btn" type="button" class="posta-hint mt-8 inline-flex flex-col items-center gap-1.5 px-6 py-2.5 rounded-full border border-[#C6A46C]/30 bg-black/40 backdrop-blur-sm text-[#E9D7B5] hover:border-[#C6A46C]/65 active:scale-95 text-xs sm:text-sm tracking-widest transition cursor-pointer">
-                <svg class="swipe-chevron w-4 h-4 text-[#D9BC84]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"></path>
-                </svg>
-                <span class="flex items-center gap-2">
-                    <span class="font-ethiopic"></span>
-                    <span class="opacity-40">•</span>
-                    <span class="uppercase text-[10px] sm:text-[11px] tracking-[0.18em]">Tap anywhere</span>
-                </span>
-            </button>
+          <!-- Top Triangular Posta Flap (Unfolds seamlessly in 3D & responds to swipe-up) -->
+          <div
+            id="posta-flap"
+            class="posta-flap absolute inset-x-0 top-0 h-[56%] pointer-events-none"
+          >
+            <svg
+              class="w-full h-full drop-shadow-[0_8px_18px_rgba(0,0,0,0.45)]"
+              viewBox="0 0 420 155"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="postaFlapGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#211D19"></stop>
+                  <stop offset="100%" stop-color="#15120F"></stop>
+                </linearGradient>
+              </defs>
+              <polygon
+                points="0,0 420,0 210,152"
+                fill="url(#postaFlapGrad)"
+              ></polygon>
+              <polyline
+                points="2,1 210,151 418,1"
+                fill="none"
+                stroke="rgba(214, 178, 110, 0.42)"
+                stroke-width="1.2"
+              ></polyline>
+            </svg>
+          </div>
+
+          <!-- Expanding Gold Ring Burst when Seal Opens -->
+          <div class="posta-seal-ring" aria-hidden="true"></div>
+
+          <!-- Minimal Brushed Gold Wax Seal with Monogram -->
+          <div
+            id="posta-seal"
+            class="posta-seal absolute left-1/2 top-[54%] w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center"
+          >
+            <span
+              id="cover-monogram"
+              class="font-ethiopic text-base sm:text-lg tracking-wider text-[#171411] font-bold"
+              >ይ &amp; ሃ</span
+            >
+          </div>
         </div>
+
+        <!-- Interactive Mobile Touch / Swipe Prompt Below Posta -->
+        <button
+          id="open-invite-btn"
+          type="button"
+          class="posta-hint mt-8 inline-flex flex-col items-center gap-1.5 px-6 py-2.5 rounded-full border border-[#C6A46C]/30 bg-black/40 backdrop-blur-sm text-[#E9D7B5] hover:border-[#C6A46C]/65 active:scale-95 text-xs sm:text-sm tracking-widest transition cursor-pointer"
+        >
+          <svg
+            class="swipe-chevron w-4 h-4 text-[#D9BC84]"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M5 15l7-7 7 7"
+            ></path>
+          </svg>
+          <span class="flex items-center gap-2">
+            <span class="font-ethiopic">ለመክፈት ይንኩ</span>
+            <span class="opacity-40">•</span>
+            <span class="uppercase text-[10px] sm:text-[11px] tracking-[0.18em]"
+              >Tap Anywhere</span
+            >
+          </span>
+        </button>
+      </div>
     </div>
 
     <!-- 2. STICKY QUICK NAVIGATION -->
-    <header class="sticky top-0 z-30 bg-ivory/90 backdrop-blur-md border-b border-champagne/20">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4 h-14 sm:h-16">
-            <a href="#hero" id="nav-monogram" class="font-ethiopic text-xl sm:text-2xl font-semibold text-champagneDark tracking-wider shrink-0">ይ &amp; ሃ</a>
-            <nav aria-label="Primary navigation" class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar py-1">
-                <a href="#invitation" class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-muted hover:text-charcoal hover:bg-white/80 whitespace-nowrap transition flex items-center">መግቢያ</a>
-                <a href="#calendar" class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-muted hover:text-charcoal hover:bg-white/80 whitespace-nowrap transition flex items-center">ቀኑ</a>
-                <a href="#schedule" class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-muted hover:text-charcoal hover:bg-white/80 whitespace-nowrap transition flex items-center">መርሐ-ግብር</a>
-                <a href="#venues" class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-muted hover:text-charcoal hover:bg-white/80 whitespace-nowrap transition flex items-center">ቦታዎች</a>
-                <a href="#gallery" class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-muted hover:text-charcoal hover:bg-white/80 whitespace-nowrap transition flex items-center">ፎቶዎች</a>
-                <a href="#guest-pass" class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium bg-champagne/15 text-champagneDark hover:bg-champagne hover:text-white whitespace-nowrap transition flex items-center">የመግቢያ ካርድ</a>
-            </nav>
-        </div>
+    <header
+      class="site-header sticky top-0 z-30 bg-ivory/90 backdrop-blur-md border-b border-champagne/20"
+    >
+      <div
+        class="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4 h-14 sm:h-16"
+      >
+        <a
+          href="#hero"
+          id="nav-monogram"
+          class="font-ethiopic text-xl sm:text-2xl font-semibold text-champagneDark tracking-wider shrink-0"
+          >ይ &amp; ሃ</a
+        >
+        <nav
+          aria-label="Primary navigation"
+          class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar py-1"
+        >
+          <a
+            href="#invitation"
+            class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-muted hover:text-charcoal hover:bg-white/80 whitespace-nowrap transition flex items-center"
+            >መግቢያ</a
+          >
+          <a
+            href="#calendar"
+            class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-muted hover:text-charcoal hover:bg-white/80 whitespace-nowrap transition flex items-center"
+            >ቀኑ</a
+          >
+          <a
+            href="#schedule"
+            class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-muted hover:text-charcoal hover:bg-white/80 whitespace-nowrap transition flex items-center"
+            >መርሐ-ግብር</a
+          >
+          <a
+            href="#venues"
+            class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-muted hover:text-charcoal hover:bg-white/80 whitespace-nowrap transition flex items-center"
+            >ቦታዎች</a
+          >
+          <a
+            href="#gallery"
+            class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-muted hover:text-charcoal hover:bg-white/80 whitespace-nowrap transition flex items-center"
+            >ፎቶዎች</a
+          >
+          <a
+            href="#guest-pass"
+            class="font-ethiopic min-h-[40px] px-3 py-2 rounded-full text-xs sm:text-sm font-medium bg-champagne/15 text-champagneDark hover:bg-champagne hover:text-white whitespace-nowrap transition flex items-center"
+            >የመግቢያ ካርድ</a
+          >
+        </nav>
+      </div>
     </header>
 
     <!-- 3. MAIN INVITATION CONTENT -->
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16 sm:space-y-24">
-
-        <!-- HERO SECTION -->
-        <section id="hero" class="reveal grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center pt-2 visible">
-            <!-- Couple Photo Frame -->
-            <div class="lg:col-span-6 order-1">
-                <div class="relative rounded-3xl overflow-hidden bg-white p-2.5 sm:p-3.5 shadow-soft border border-champagne/25">
-                    <div class="relative aspect-[4/5] sm:aspect-[4/4.3] rounded-2xl overflow-hidden bg-cream">
-                        <img id="hero-couple-img" src="./image/1.jpeg" data-fallback="images/1.jpeg" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.fallback;}else{this.onerror=null;this.src='https://placehold.co/800x950/F4EFE6/A8864D?text=Yetbarek+%26+Hana+%E2%80%A2+1.jpeg';}" alt="የይትባረክ እና ሃና የሠርግ ፎቶ" class="w-full h-full object-cover object-top" data-tried="1">
-                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-charcoal/55 via-charcoal/15 to-transparent p-5 sm:p-6 text-white pointer-events-none">
-                            <p id="hero-photo-date" class="font-ethiopic text-xs sm:text-sm tracking-[0.15em] uppercase font-medium">ጥር 2, 2019 • JANUARY 10, 2027</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Couple Details & Scripture -->
-            <div class="lg:col-span-6 order-2 text-center lg:text-left space-y-5">
-                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sageLight text-sage text-xs font-semibold tracking-widest uppercase">
-                    <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
-                    <span class="font-ethiopic">የጋብቻ ሥነ-ሥርዓት</span> 
-                </div>
-
-                <div>
-                    <h2 id="hero-couple-am" class="font-ethiopic fluid-hero-am font-bold text-charcoal">ይትባረክ እና ሃና</h2>
-                    <p id="hero-couple-en" class="font-serif fluid-hero-en tracking-[0.18em] uppercase text-champagneDark mt-1">YETBAREK &amp; HANA</p>
-                </div>
-
-                <div class="inline-block px-5 py-2.5 rounded-2xl bg-white border border-champagne/30 shadow-sm">
-                    <p id="hero-date-banner" class="text-sm sm:text-base font-medium text-charcoal">
-                        <span id="hero-date-et" class="font-ethiopic text-champagneDark font-semibold">ጥር 2, 2019</span>
-                        <span class="mx-2 text-champagne">|</span>
-                        <span id="hero-date-en">JANUARY 10, 2027</span>
-                    </p>
-                </div>
-
-                <!-- Scripture Card (John 3:29) -->
-                <blockquote class="bg-white/90 border border-champagne/25 rounded-2xl p-5 sm:p-6 shadow-soft space-y-3 text-left">
-                    <p class="font-ethiopic text-sm sm:text-base leading-relaxed text-charcoal">
-                        “ሙሽራይቱ ያለችው እርሱ ሙሽራ ነው፤ ቆሞ የሚሰማው ሚዜው ግን በሙሽራው ድምጽ እጅግ ደስ ይለዋል። እንግዲህ ይህ ደስታዬ ተፈጸመ።”
-                    </p>
-                    <p class="font-serif italic text-sm sm:text-base leading-relaxed text-muted">
-                        “He that hath the bride is the bridegroom: but the friend of the bridegroom, which standeth and heareth him, rejoiceth greatly because of the bridegroom's voice: this my joy therefore is fulfilled.”
-                    </p>
-                    <footer class="font-ethiopic text-xs font-semibold tracking-[0.18em] uppercase text-champagneDark pt-1">
-                        ዮሐንስ 3:29 • JOHN 3:29
-                    </footer>
-                </blockquote>
-            </div>
-        </section>
-
-        <!-- INVITATION MESSAGE & LIVE COUNTDOWN -->
-        <section id="invitation" class="reveal space-y-10">
-            <div class="bg-white rounded-3xl border border-champagne/25 shadow-soft p-6 sm:p-10 lg:p-12 text-center max-w-4xl mx-auto">
-                <p class="font-ethiopic text-xs uppercase tracking-[0.2em] text-sage font-semibold mb-2">የጋብቻ ጥሪ • Invitation</p>
-                <h3 class="font-ethiopic fluid-section-title font-semibold text-charcoal mb-5">
-                    ውድ ቤተሰቦቻችን እና ጓደኞቻችን
-                </h3>
-
-                <div class="space-y-4 text-sm sm:text-base leading-relaxed text-charcoal/90 max-w-2xl mx-auto">
-                    <p class="font-ethiopic">
-                        እነሆ ልዑል እግዚአብሔር ፈቅዶ የጋብቻችንን ሥነ-ሥርዓት ለመፈጸም ተቃርበናል። በመሆኑም ከታች በተጠቀሰው ጊዜና ቦታ ተገኝታችሁ የደስታችን ተካፋይ እንዲሆኑ ስንጋብዝዎት በታላቅ ደስታ ነው።
-                    </p>
-                    <p class="font-ethiopic">
-                        የማይደገም እና የማይረሳ ቀናችንን ከእኛ ጋር ቢያሳልፉ ደስታችን እጥፍ ድርብ ነው።
-                    </p>
-                    <p class="text-muted italic font-serif text-base sm:text-lg pt-2">
-                        With gratitude to Almighty God, we joyfully invite you to celebrate our wedding day and share in the beginning of our new chapter together.
-                    </p>
-                </div>
-
-                <div class="mt-7 pt-6 border-t border-champagne/20">
-                    <p id="message-signature" class="font-ethiopic text-base sm:text-lg font-semibold text-champagneDark">
-                        አቶ ይትባረክ እና ወ/ሪት ሃና
-                    </p>
-                </div>
-            </div>
-
-            <!-- Countdown Timer -->
-            <div class="max-w-3xl mx-auto text-center">
-                <h4 class="font-ethiopic text-lg sm:text-xl font-semibold text-charcoal mb-1">
-                    ይህን ያህል ቀን ቀረው!
-                </h4>
-                <p class="text-xs sm:text-sm uppercase tracking-[0.2em] text-muted mb-6">
-                    Counting Down To The Big Day
+    <main
+      class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16 sm:space-y-24"
+    >
+      <!-- HERO SECTION (Choreographed Entrance Triggered When Envelope Opens) -->
+      <section
+        id="hero"
+        class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center pt-2"
+      >
+        <!-- Couple Photo Frame -->
+        <div class="lg:col-span-6 order-1 hero-anim-photo">
+          <div
+            class="relative rounded-3xl overflow-hidden bg-white p-2.5 sm:p-3.5 shadow-soft border border-champagne/25"
+          >
+            <div
+              class="relative aspect-[4/5] sm:aspect-[4/4.3] rounded-2xl overflow-hidden bg-cream"
+            >
+              <img
+                id="hero-couple-img"
+                src="./image/1.jpeg"
+                data-fallback="images/1.jpeg"
+                decoding="async"
+                fetchpriority="low"
+                onerror="
+                  if (!this.dataset.tried) {
+                    this.dataset.tried = '1';
+                    this.src = this.dataset.fallback;
+                  } else {
+                    this.onerror = null;
+                    this.src =
+                      'https://placehold.co/800x950/F4EFE6/A8864D?text=Yetbarek+%26+Hana+%E2%80%A2+1.jpeg';
+                  }
+                "
+                alt="የይትባረክ እና ሃና የሠርግ ፎቶ"
+                class="w-full h-full object-cover object-top"
+              />
+              <!-- Soft Golden Light Sweep on Hero Reveal -->
+              <div class="hero-photo-sheen" aria-hidden="true"></div>
+              <div
+                class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-charcoal/55 via-charcoal/15 to-transparent p-5 sm:p-6 text-white pointer-events-none"
+              >
+                <p
+                  id="hero-photo-date"
+                  class="font-ethiopic text-xs sm:text-sm tracking-[0.15em] uppercase font-medium"
+                >
+                  ጥር 2, 2019 • JANUARY 10, 2027
                 </p>
-
-                <div id="countdown-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5">
-                    <div class="bg-white rounded-2xl border border-champagne/25 shadow-card py-5 px-3">
-                        <div id="cd-days" class="font-serif text-3xl sm:text-5xl font-bold text-champagneDark">08</div>
-                        <div class="font-ethiopic text-xs tracking-wider text-muted mt-1">ቀናት / Days</div>
-                    </div>
-                    <div class="bg-white rounded-2xl border border-champagne/25 shadow-card py-5 px-3">
-                        <div id="cd-hours" class="font-serif text-3xl sm:text-5xl font-bold text-champagneDark">11</div>
-                        <div class="font-ethiopic text-xs tracking-wider text-muted mt-1">ሰዓት / Hours</div>
-                    </div>
-                    <div class="bg-white rounded-2xl border border-champagne/25 shadow-card py-5 px-3">
-                        <div id="cd-mins" class="font-serif text-3xl sm:text-5xl font-bold text-champagneDark">16</div>
-                        <div class="font-ethiopic text-xs tracking-wider text-muted mt-1">ደቂቃ / Mins</div>
-                    </div>
-                    <div class="bg-white rounded-2xl border border-champagne/25 shadow-card py-5 px-3">
-                        <div id="cd-secs" class="font-serif text-3xl sm:text-5xl font-bold text-champagneDark">36</div>
-                        <div class="font-ethiopic text-xs tracking-wider text-muted mt-1">ሰከንድ / Secs</div>
-                    </div>
-                </div>
-                <p id="countdown-status" class="hidden mt-4 font-ethiopic text-sm font-medium text-sage"></p>
+              </div>
             </div>
-        </section>
+          </div>
+        </div>
 
-        <!-- DUAL ETHIOPIAN / GREGORIAN CALENDAR -->
-        <section id="calendar" class="reveal">
-            <div class="text-center mb-8">
-                <p class="font-ethiopic text-xs uppercase tracking-[0.2em] text-sage font-semibold mb-2">ቀኑን ይያዙ • Save The Date</p>
-                <h3 class="font-ethiopic fluid-section-title font-semibold text-charcoal">
-                    ቀኑን እንዳይረሱት!
-                </h3>
-                <p id="calendar-subtitle" class="font-ethiopic text-sm sm:text-base text-muted mt-1">ጥር 2019 • January 2027</p>
-            </div>
+        <!-- Couple Details & Scripture (Staggered Reveal) -->
+        <div class="lg:col-span-6 order-2 text-center lg:text-left space-y-5">
+          <div
+            class="hero-anim-item hero-delay-1 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sageLight text-sage text-xs font-semibold tracking-widest uppercase"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+            <span class="font-ethiopic">የጋብቻ ሥነ-ሥርዓት</span> • Save The Date
+          </div>
 
-            <div class="max-w-xl mx-auto bg-white rounded-3xl border border-champagne/25 shadow-soft p-5 sm:p-8">
-                <div class="flex items-center justify-between mb-5 pb-4 border-b border-champagne/20">
-                    <div>
-                        <p class="font-ethiopic text-xs tracking-wider text-muted">ታላቁ ቀን • The Big Day</p>
-                        <p id="calendar-header-label" class="font-ethiopic text-xl sm:text-2xl font-semibold text-charcoal">ጥር 2019</p>
-                    </div>
-                    <div class="text-right">
-                        <span class="font-ethiopic inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-champagne/15 text-champagneDark font-medium">
-                            <span class="w-2 h-2 rounded-full bg-champagne"></span>
-                            የሠርጉ ቀን
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Weekday Headers (Amharic Primary) -->
-                <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center font-ethiopic text-xs font-semibold text-muted mb-3">
-                    <div>እሑድ</div>
-                    <div>ሰኞ</div>
-                    <div>ማክሰ</div>
-                    <div>ረቡዕ</div>
-                    <div>ሐሙስ</div>
-                    <div>ዓርብ</div>
-                    <div>ቅዳሜ</div>
-                </div>
-
-                <!-- Dynamic Calendar Days Grid -->
-                <div id="calendar-days-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2 text-center"></div>
-
-                <p class="font-ethiopic text-[11px] sm:text-xs text-muted text-center mt-5">
-                    የላይኛው ቁጥር፡ <strong class="text-champagneDark">ኢትዮጵያ (Ethiopian)</strong> • የታችኛው ቁጥር፡ <strong class="text-charcoal font-sans">Gregorian</strong>
-                </p>
-            </div>
-        </section>
-
-        <!-- SCHEDULE TIMELINE -->
-        <section id="schedule" class="reveal">
-            <div class="text-center mb-10 sm:mb-12">
-                <p class="font-ethiopic text-xs uppercase tracking-[0.2em] text-sage font-semibold mb-2">መርሐ-ግብር • Program</p>
-                <h3 class="font-ethiopic fluid-section-title font-semibold text-charcoal">
-                    የዕለቱ መርሐ-ግብር
-                </h3>
-                <p class="text-sm sm:text-base text-muted mt-1">Wedding Day Schedule (LT &amp; EAT)</p>
-            </div>
-
-            <div class="relative max-w-4xl mx-auto">
-                <div class="absolute left-4 md:left-1/2 top-2 bottom-2 w-0.5 bg-champagne/30 md:-translate-x-1/2" aria-hidden="true"></div>
-
-                <div class="space-y-8">
-                    <!-- Event 1 -->
-                    <div class="relative flex flex-col md:flex-row md:items-center pl-12 md:pl-0">
-                        <div class="absolute left-2.5 md:left-1/2 top-6 md:top-1/2 w-3.5 h-3.5 rounded-full bg-champagne ring-4 ring-ivory md:-translate-x-1/2 md:-translate-y-1/2"></div>
-                        <div class="md:w-1/2 md:pr-10 md:text-right">
-                            <div class="bg-white rounded-2xl border border-champagne/25 shadow-card p-5 sm:p-6">
-                                <span class="font-ethiopic inline-block px-3 py-1 rounded-full bg-sageLight text-sage text-xs font-semibold mb-2">
-                                  ከለሊቱ 10:00 ሰዓት (LT) • 04:00 AM EAT
-                                </span>
-                                <h4 class="font-ethiopic text-lg sm:text-xl font-semibold text-charcoal">ቤተ-ክርስቲያን መድረስ</h4>
-                                <p class="text-xs sm:text-sm text-champagneDark font-medium mt-1">አያት ጌቴሴማኒ ቅ/ኪዳንምሕረት ቤተክርስቲያን • Arriving at the church</p>
-                                <p class="font-ethiopic text-xs sm:text-sm text-muted mt-2">ኪዳን፣ ስርዓተ ጋብቻ እና ስርዓተ ቅዳሴ</p>
-                            </div>
-                        </div>
-                        <div class="hidden md:block md:w-1/2"></div>
-                    </div>
-
-                    <!-- Event 2 -->
-                    <div class="relative flex flex-col md:flex-row md:items-center pl-12 md:pl-0">
-                        <div class="absolute left-2.5 md:left-1/2 top-6 md:top-1/2 w-3.5 h-3.5 rounded-full bg-champagne ring-4 ring-ivory md:-translate-x-1/2 md:-translate-y-1/2"></div>
-                        <div class="hidden md:block md:w-1/2"></div>
-                        <div class="md:w-1/2 md:pl-10">
-                            <div class="bg-white rounded-2xl border border-champagne/25 shadow-card p-5 sm:p-6">
-                                <span class="font-ethiopic inline-block px-3 py-1 rounded-full bg-sageLight text-sage text-xs font-semibold mb-2">
-                                    02:30 ሰዓት (LT) • 08:30 AM EAT
-                                </span>
-                                <h4 class="font-ethiopic text-lg sm:text-xl font-semibold text-charcoal">የአውደምሕረት መርሃግብር </h4>
-                                <p class="text-xs sm:text-sm text-champagneDark font-medium mt-1">አያት ጌቴሴማኒ ቅ/ኪዳንምሕረት ቤተክርስቲያን • at the church</p>
-                                <p class="font-ethiopic text-xs sm:text-sm text-muted mt-2">ቅኔ፣ ወረብ፣ ዝማሬ እና ፊርማ</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Event 3 -->
-                    <div class="relative flex flex-col md:flex-row md:items-center pl-12 md:pl-0">
-                        <div class="absolute left-2.5 md:left-1/2 top-6 md:top-1/2 w-3.5 h-3.5 rounded-full bg-champagne ring-4 ring-ivory md:-translate-x-1/2 md:-translate-y-1/2"></div>
-                        <div class="md:w-1/2 md:pr-10 md:text-right">
-                            <div class="bg-white rounded-2xl border border-champagne/25 shadow-card p-5 sm:p-6">
-                                <span class="font-ethiopic inline-block px-3 py-1 rounded-full bg-sageLight text-sage text-xs font-semibold mb-2">
-                                    04:00 ሰዓት (LT) • 10:00 AM EAT
-                                </span>
-                                <h4 class="font-ethiopic text-lg sm:text-xl font-semibold text-charcoal">ቁርስ ለሙሽሮቹ</h4>
-                                <p class="text-xs sm:text-sm text-champagneDark font-medium mt-1">Breakfast For The Bride and Groom </p>
-                                <p class="font-ethiopic text-xs sm:text-sm text-muted mt-2">አያት ጌቴሴማኒ ቅ/ኪዳንምሕረት ቤተክርስቲያን ሰ/ት/ቤት አዳራሽ</p>
-                            </div>
-                        </div>
-                        <div class="hidden md:block md:w-1/2"></div>
-                    </div>
-
-                    <!-- Event 4 -->
-                    <div class="relative flex flex-col md:flex-row md:items-center pl-12 md:pl-0">
-                        <div class="absolute left-2.5 md:left-1/2 top-6 md:top-1/2 w-3.5 h-3.5 rounded-full bg-champagne ring-4 ring-ivory md:-translate-x-1/2 md:-translate-y-1/2"></div>
-                        <div class="hidden md:block md:w-1/2"></div>
-                        <div class="md:w-1/2 md:pl-10">
-                            <div class="bg-white rounded-2xl border border-champagne/25 shadow-card p-5 sm:p-6">
-                                <span class="font-ethiopic inline-block px-3 py-1 rounded-full bg-champagne/15 text-champagneDark text-xs font-semibold mb-2">
-                                    05:30 ሰዓት (LT) • 11:30 PM EAT
-                                </span>
-                                <h4 class="font-ethiopic text-lg sm:text-xl font-semibold text-charcoal">ጉዞ ወደ አዳራሽ እና የምሳ የመስተንግዶ ፕሮግራም</h4>
-                                <p class="text-xs sm:text-sm text-champagneDark font-medium mt-1">ሰዓሊት ምህረት ቅ/ማርያም ቤተክርስቲያን| ጉርድ ሾላ</p>
-                                <p class="font-ethiopic text-xs sm:text-sm text-muted mt-2"> አዲስ አበባ — የምሳ ግብዣ፣ ሥነ-ሥርዓት እና ደስታ።</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- VENUES SECTION -->
-        <section id="venues" class="reveal">
-            <div class="text-center mb-10">
-                <p class="font-ethiopic text-xs uppercase tracking-[0.2em] text-sage font-semibold mb-2">ቦታዎች • Locations</p>
-                <h3 class="font-ethiopic fluid-section-title font-semibold text-charcoal">
-                    ቦታዎች እና አቅጣጫዎች
-                </h3>
-                <p class="text-sm sm:text-base text-muted mt-1">Venues &amp; Directions</p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- Venue 1 -->
-                <article class="bg-white rounded-3xl border border-champagne/25 shadow-soft p-6 flex flex-col justify-between">
-                    <div>
-                        <div class="w-11 h-11 rounded-2xl bg-sageLight text-sage flex items-center justify-center mb-4">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z"></path>
-                            </svg>
-                        </div>
-                        <h4 class="font-ethiopic text-xl font-semibold text-charcoal">አያት ጌቴሴማኒ ቅ/ኪዳንምሕረት ቤተክርስቲያን</h4>
-                        <p class="text-xs sm:text-sm text-champagneDark font-medium mt-1">አያት ዞን 3 • </p>
-                        <p class="font-ethiopic text-sm text-muted mt-2">አያት ዞን 3፣ አዲስ አበባ (Ayat Zone 3)</p>
-                    </div>
-                    <div class="mt-6 flex flex-wrap gap-2">
-                        <a href="https://maps.app.goo.gl/6Bq8HUBUY6PLD9T46" target="_blank" rel="noopener noreferrer" class="font-ethiopic flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-champagne hover:bg-champagneDark text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition">
-                            ወደ ካርታ
-                        </a>
-                        <button type="button" data-copy="Ayat Zone 1, Addis Ababa, Ethiopia" class="copy-addr-btn font-ethiopic min-h-[44px] px-3.5 py-2.5 rounded-xl border border-champagne/30 text-charcoal hover:bg-cream text-xs sm:text-sm font-medium transition cursor-pointer">
-                            copy
-                        </button>
-                    </div>
-                </article>
-
-             
-
-                <!-- Venue 3 -->
-                <article class="bg-white rounded-3xl border border-champagne/25 shadow-soft p-6 flex flex-col justify-between md:col-span-2 lg:col-span-1">
-                    <div>
-                        <div class="w-11 h-11 rounded-2xl bg-champagne/15 text-champagneDark flex items-center justify-center mb-4">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8M12 17v4M6 3h12l-1.5 7.5a4.5 4.5 0 01-9 0L6 3z"></path>
-                            </svg>
-                        </div>
-                        <h4 class="font-ethiopic text-xl font-semibold text-charcoal">ቅዱስ እስጢፋኖስ አዳራሽ</h4>
-                        <p class="text-xs sm:text-sm text-champagneDark font-medium mt-1">ሰዓሊተምሕረት ቅ/ማርያም ቤተክርስቲያን • </p>
-                        <p class="font-ethiopic text-sm text-muted mt-2">ጉርድ ሾላ ፣ አዲስ አበባ</p>
-                    </div>
-                    <div class="mt-6 flex flex-wrap gap-2">
-                        <a href="https://maps.app.goo.gl/LkFM9EpovLdPZZo68" target="_blank" rel="noopener noreferrer" class="font-ethiopic flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-champagne hover:bg-champagneDark text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition">
-                            ወደ ካርታ
-                        </a>
-                        <button type="button" data-copy="East West, Gofa Mebrat, XP9X+MV5, Addis Ababa, Ethiopia" class="copy-addr-btn font-ethiopic min-h-[44px] px-3.5 py-2.5 rounded-xl border border-champagne/30 text-charcoal hover:bg-cream text-xs sm:text-sm font-medium transition cursor-pointer">
-                            copy
-                        </button>
-                    </div>
-                </article>
-            </div>
-        </section>
-
-        <!-- GALLERY SECTION (Horizontally Scrollable Carousel) -->
-        <section id="gallery" class="reveal">
-            <div class="text-center mb-10">
-                <p class="font-ethiopic text-xs uppercase tracking-[0.2em] text-sage font-semibold mb-2">ትውስታዎች • Highlights</p>
-                <h3 class="font-ethiopic fluid-section-title font-semibold text-charcoal">
-                    ቅምሻ
-                </h3>
-                <p class="text-sm sm:text-base text-muted mt-1">Highlights</p>
-            </div>
-
-            <div class="relative max-w-3xl mx-auto">
-                <!-- Left Scroll Arrow (Tablet & Desktop) -->
-                <button id="gallery-scroll-prev" type="button" aria-label="Scroll gallery left" class="hidden sm:flex absolute -left-4 lg:-left-5 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white/95 hover:bg-champagne text-charcoal hover:text-white border border-champagne/30 shadow-soft items-center justify-center text-xl transition cursor-pointer">
-                    ‹
-                </button>
-
-                <!-- Horizontally Scrollable Track -->
-                <div id="gallery-grid" class="gallery-scroller flex flex-nowrap gap-4 sm:gap-6 overflow-x-auto scroll-smooth pb-4 px-1 cursor-grab"></div>
-
-                <!-- Right Scroll Arrow (Tablet & Desktop) -->
-                <button id="gallery-scroll-next" type="button" aria-label="Scroll gallery right" class="hidden sm:flex absolute -right-4 lg:-right-5 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white/95 hover:bg-champagne text-charcoal hover:text-white border border-champagne/30 shadow-soft items-center justify-center text-xl transition cursor-pointer">
-                    ›
-                </button>
-            </div>
-
-            <p class="font-ethiopic text-xs text-muted text-center mt-2">
-                ← ለማየት ወደ ጎን ይጎትቱ • Swipe or scroll horizontally →
+          <div class="hero-anim-item hero-delay-2">
+            <h2
+              id="hero-couple-am"
+              class="font-ethiopic fluid-hero-am font-bold text-charcoal"
+            >
+              ይትባረክ እና ሃና
+            </h2>
+            <p
+              id="hero-couple-en"
+              class="font-serif fluid-hero-en tracking-[0.18em] uppercase text-champagneDark mt-1"
+            >
+              YETBAREK &amp; HANA
             </p>
-        </section>
+          </div>
 
-        <!-- PHOTO SHARING & PERSONALIZED GUEST QR PASS -->
-        <section id="guest-pass" class="reveal grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-stretch">
-            <!-- Telegram Photo Sharing Card -->
-            <div class="bg-white rounded-3xl border border-champagne/25 shadow-soft p-6 sm:p-8 lg:p-10 flex flex-col justify-between text-center">
-                <div class="space-y-4">
-                    <div class="w-14 h-14 mx-auto rounded-2xl bg-sageLight text-sage flex items-center justify-center">
-                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8a2 2 0 012-2h2.2l1.2-2h7.2l1.2 2H19a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"></path>
-                            <circle cx="12" cy="13" r="3.5"></circle>
-                        </svg>
-                    </div>
-                    <h3 class="font-ethiopic text-2xl sm:text-3xl font-semibold text-charcoal">ፎቶዎችን ያጋሩን</h3>
-                    <p class="font-ethiopic text-sm sm:text-base text-charcoal/90 leading-relaxed">
-                        መገኘትዎ ለደስታችን ትልቅ ትርጉም አለው። በዕለቱ ያነሷቸውን ውብ ፎቶዎች እና ቪዲዮዎች እዚህ ጋር ያጋሩን።
-                    </p>
-                    <p class="text-xs sm:text-sm text-muted">
-                        Share Your Photos — “Your presence means the world to us as we begin this new chapter together.”
-                    </p>
-                </div>
+          <div
+            class="hero-anim-item hero-delay-3 inline-block px-5 py-2.5 rounded-2xl bg-white border border-champagne/30 shadow-sm"
+          >
+            <p
+              id="hero-date-banner"
+              class="text-sm sm:text-base font-medium text-charcoal"
+            >
+              <span
+                id="hero-date-et"
+                class="font-ethiopic text-champagneDark font-semibold"
+                >ጥር 2, 2019</span
+              >
+              <span class="mx-2 text-champagne">|</span>
+              <span id="hero-date-en">JANUARY 10, 2027</span>
+            </p>
+          </div>
 
-                <div class="mt-8">
-                    <a id="telegram-share-link" href="https://t.me/" target="_blank" rel="noopener noreferrer" class="font-ethiopic w-full min-h-[48px] px-6 py-3.5 rounded-2xl bg-sage hover:bg-sage/90 text-white font-medium text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-sm transition">
-                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M21.9 4.6c.3-1.2-.8-2.2-1.9-1.7L2.8 9.6c-1.2.5-1.1 2.2.1 2.6l4.4 1.4 1.7 5.3c.3 1 1.6 1.3 2.3.5l2.5-2.6 4.6 3.4c.9.7 2.2.2 2.4-.9l3.1-14.7zM9.2 13.6l8.6-5.4-6.7 6.8-.3 2.9-1.1-3.6-.5-.7z"></path>
-                        </svg>
-                        <span>በቴሌግራም ፎቶ ይላኩ</span>
-                    </a>
-                </div>
+          <!-- Scripture Card (John 3:29) -->
+          <blockquote
+            class="hero-anim-item hero-delay-4 bg-white/90 border border-champagne/25 rounded-2xl p-5 sm:p-6 shadow-soft space-y-3 text-left"
+          >
+            <p
+              class="font-ethiopic text-sm sm:text-base leading-relaxed text-charcoal"
+            >
+              “ሙሽራይቱ ያለችው እርሱ ሙሽራ ነው፤ ቆሞ የሚሰማው ሚዜው ግን በሙሽራው ድምጽ እጅግ ደስ ይለዋል።
+              እንግዲህ ይህ ደስታዬ ተፈጸመ።”
+            </p>
+            <p
+              class="font-serif italic text-sm sm:text-base leading-relaxed text-muted"
+            >
+              “He that hath the bride is the bridegroom: but the friend of the
+              bridegroom, which standeth and heareth him, rejoiceth greatly
+              because of the bridegroom's voice: this my joy therefore is
+              fulfilled.”
+            </p>
+            <footer
+              class="font-ethiopic text-xs font-semibold tracking-[0.18em] uppercase text-champagneDark pt-1"
+            >
+              ዮሐንስ 3:29 • JOHN 3:29
+            </footer>
+          </blockquote>
+        </div>
+      </section>
+
+      <!-- INVITATION MESSAGE & LIVE COUNTDOWN -->
+      <section id="invitation" class="reveal space-y-10">
+        <div
+          class="bg-white rounded-3xl border border-champagne/25 shadow-soft p-6 sm:p-10 lg:p-12 text-center max-w-4xl mx-auto"
+        >
+          <p
+            class="font-ethiopic text-xs uppercase tracking-[0.2em] text-sage font-semibold mb-2"
+          >
+            የጋብቻ ጥሪ • Invitation
+          </p>
+          <h3
+            class="font-ethiopic fluid-section-title font-semibold text-charcoal mb-5"
+          >
+            ውድ ቤተሰቦቻችን እና ጓደኞቻችን
+          </h3>
+
+          <div
+            class="space-y-4 text-sm sm:text-base leading-relaxed text-charcoal/90 max-w-2xl mx-auto"
+          >
+            <p class="font-ethiopic">
+              እነሆ ልዑል እግዚአብሔር ፈቅዶ የጋብቻችንን ሥነ-ሥርዓት ለመፈጸም ተቃርበናል። በመሆኑም ከታች በተጠቀሰው
+              ጊዜና ቦታ ተገኝታችሁ የደስታችን ተካፋይ እንዲሆኑ ስንጋብዝዎት በታላቅ ደስታ ነው።
+            </p>
+            <p class="font-ethiopic">
+              የማይደገም እና የማይረሳ ቀናችንን ከእኛ ጋር ቢያሳልፉ ደስታችን እጥፍ ድርብ ነው።
+            </p>
+            <p class="text-muted italic font-serif text-base sm:text-lg pt-2">
+              With gratitude to Almighty God, we joyfully invite you to
+              celebrate our wedding day and share in the beginning of our new
+              chapter together.
+            </p>
+          </div>
+
+          <div class="mt-7 pt-6 border-t border-champagne/20">
+            <p
+              id="message-signature"
+              class="font-ethiopic text-base sm:text-lg font-semibold text-champagneDark"
+            >
+              አቶ ይትባረክ እና ወ/ሪት ሃና
+            </p>
+          </div>
+        </div>
+
+        <!-- Countdown Timer (Each Box Features a Full-Bleed Picture Background) -->
+        <div class="max-w-3xl mx-auto text-center">
+          <h4
+            class="font-ethiopic text-lg sm:text-xl font-semibold text-charcoal mb-1"
+          >
+            ይህን ያህል ቀን ቀረው!
+          </h4>
+          <p
+            class="text-xs sm:text-sm uppercase tracking-[0.2em] text-muted mb-6"
+          >
+            Counting Down To The Big Day
+          </p>
+
+          <div
+            id="countdown-grid"
+            class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5"
+          >
+            <!-- Days Box (Background Picture: ./image/1.jpeg) -->
+            <div
+              class="countdown-box group relative overflow-hidden rounded-2xl border border-champagne/45 shadow-card py-6 px-3 min-h-[122px] sm:min-h-[144px] flex flex-col items-center justify-center"
+            >
+              <img
+                src="images/1.jpeg"
+                data-fallback="images/1.jpeg"
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+                onerror="
+                  if (!this.dataset.tried) {
+                    this.dataset.tried = '1';
+                    this.src = this.dataset.fallback;
+                  } else {
+                    this.style.display = 'none';
+                  }
+                "
+                class="countdown-bg-img absolute inset-0 w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
+              />
+              <div
+                class="countdown-scrim absolute inset-0 pointer-events-none"
+                aria-hidden="true"
+              ></div>
+              <div
+                id="cd-days"
+                class="countdown-num relative z-10 font-serif text-4xl sm:text-5xl font-bold text-[#F5E0B0]"
+              >
+                07
+              </div>
+              <div
+                class="countdown-label relative z-10 font-ethiopic text-xs tracking-wider text-ivory/95 mt-1.5"
+              >
+                ቀናት / Days
+              </div>
             </div>
 
-            <!-- Personalized Guest QR Pass -->
-            <div class="bg-white rounded-3xl border border-champagne/35 shadow-soft p-6 sm:p-8 lg:p-10 flex flex-col items-center justify-between text-center">
-                <div class="w-full">
-                    <p class="font-ethiopic text-xs uppercase tracking-[0.2em] text-champagneDark font-semibold">
-                        የእርስዎ የመግቢያ ካርድ • YOUR ENTRY PASS
-                    </p>
-                    <h3 id="pass-guest-name" class="font-serif text-2xl sm:text-3xl font-semibold text-charcoal mt-1 break-words">Haymanot</h3>
-                    <p class="font-ethiopic text-xs sm:text-sm text-muted mt-0.5">
-                        የእንግዳ መለያ (ID): <strong id="pass-guest-id" class="font-sans text-charcoal">G245</strong>
-                    </p>
-
-                    <!-- Guest Seats & Table Badges (Synced from Google Sheet) -->
-                    <div class="mt-2.5 flex flex-wrap items-center justify-center gap-2 text-xs">
-                        <span class="font-ethiopic px-3 py-1 rounded-full bg-sageLight text-sage font-medium">
-                            መቀመጫ / Seats: <strong id="pass-guest-seats" class="font-sans">1</strong>
-                        </span>
-                        <span class="font-ethiopic px-3 py-1 rounded-full bg-champagne/15 text-champagneDark font-medium">
-                            ጠረጴዛ / Table: <strong id="pass-guest-table" class="font-sans">VIP 1</strong>
-                        </span>
-                    </div>
-
-                    <!-- QR Code Box -->
-                    <div class="mt-5 mb-3 inline-flex flex-col items-center p-4 rounded-2xl bg-ivory border border-champagne/25">
-                        <div id="guest-qr-code" class="min-w-[164px] min-h-[164px] flex items-center justify-center" title="https://your-wedding-site.github.io/scanner.html?id=G245&amp;code=YH-G245-KR1257"></div>
-                        <p class="mt-2 text-[11px] font-mono tracking-wider text-champagneDark font-semibold" id="pass-unique-code">YH-G245-KR1257</p>
-                    </div>
-                    <p class="font-ethiopic text-[11px] text-muted mb-4">
-                        ይህ QR ኮድ በመግቢያ ላይ አንድ ጊዜ ብቻ ይነበባል • Valid for single check-in at entrance
-                    </p>
-                </div>
-
-                <div class="w-full flex flex-col sm:flex-row gap-3">
-                    <button id="download-pass-btn" type="button" class="font-ethiopic flex-1 min-h-[48px] px-5 py-3 rounded-2xl bg-champagne hover:bg-champagneDark text-white font-medium text-sm transition cursor-pointer">
-                        ካርዱን ያውርዱ (PNG)
-                    </button>
-                    <button id="copy-invite-link-btn" type="button" class="font-ethiopic flex-1 min-h-[48px] px-5 py-3 rounded-2xl border border-champagne/35 text-charcoal hover:bg-cream font-medium text-sm transition cursor-pointer">
-                        copy the link
-                    </button>
-                </div>
+            <!-- Hours Box (Background Picture: ./image/3.jpeg) -->
+            <div
+              class="countdown-box group relative overflow-hidden rounded-2xl border border-champagne/45 shadow-card py-6 px-3 min-h-[122px] sm:min-h-[144px] flex flex-col items-center justify-center"
+            >
+              <img
+                src="images/3.jpeg"
+                data-fallback="images/3.jpeg"
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+                onerror="
+                  if (!this.dataset.tried) {
+                    this.dataset.tried = '1';
+                    this.src = this.dataset.fallback;
+                  } else {
+                    this.style.display = 'none';
+                  }
+                "
+                class="countdown-bg-img absolute inset-0 w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
+              />
+              <div
+                class="countdown-scrim absolute inset-0 pointer-events-none"
+                aria-hidden="true"
+              ></div>
+              <div
+                id="cd-hours"
+                class="countdown-num relative z-10 font-serif text-4xl sm:text-5xl font-bold text-[#F5E0B0]"
+              >
+                21
+              </div>
+              <div
+                class="countdown-label relative z-10 font-ethiopic text-xs tracking-wider text-ivory/95 mt-1.5"
+              >
+                ሰዓት / Hours
+              </div>
             </div>
-        </section>
+
+            <!-- Minutes Box (Background Picture: ./image/4.jpeg) -->
+            <div
+              class="countdown-box group relative overflow-hidden rounded-2xl border border-champagne/45 shadow-card py-6 px-3 min-h-[122px] sm:min-h-[144px] flex flex-col items-center justify-center"
+            >
+              <img
+                src="images/4.jpeg"
+                data-fallback="images/4.jpeg"
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+                onerror="
+                  if (!this.dataset.tried) {
+                    this.dataset.tried = '1';
+                    this.src = this.dataset.fallback;
+                  } else {
+                    this.style.display = 'none';
+                  }
+                "
+                class="countdown-bg-img absolute inset-0 w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
+              />
+              <div
+                class="countdown-scrim absolute inset-0 pointer-events-none"
+                aria-hidden="true"
+              ></div>
+              <div
+                id="cd-mins"
+                class="countdown-num relative z-10 font-serif text-4xl sm:text-5xl font-bold text-[#F5E0B0]"
+              >
+                02
+              </div>
+              <div
+                class="countdown-label relative z-10 font-ethiopic text-xs tracking-wider text-ivory/95 mt-1.5"
+              >
+                ደቂቃ / Mins
+              </div>
+            </div>
+
+            <!-- Seconds Box (Background Picture: ./image/5.jpeg) -->
+            <div
+              class="countdown-box group relative overflow-hidden rounded-2xl border border-champagne/45 shadow-card py-6 px-3 min-h-[122px] sm:min-h-[144px] flex flex-col items-center justify-center"
+            >
+              <img
+                src="images/5.jpeg"
+                data-fallback="images/5.jpeg"
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+                onerror="
+                  if (!this.dataset.tried) {
+                    this.dataset.tried = '1';
+                    this.src = this.dataset.fallback;
+                  } else {
+                    this.style.display = 'none';
+                  }
+                "
+                class="countdown-bg-img absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+              />
+              <div
+                class="countdown-scrim absolute inset-0 pointer-events-none"
+                aria-hidden="true"
+              ></div>
+              <div
+                id="cd-secs"
+                class="countdown-num relative z-10 font-serif text-4xl sm:text-5xl font-bold text-[#F5E0B0]"
+              >
+                50
+              </div>
+              <div
+                class="countdown-label relative z-10 font-ethiopic text-xs tracking-wider text-ivory/95 mt-1.5"
+              >
+                ሰከንድ / Secs
+              </div>
+            </div>
+          </div>
+          <p
+            id="countdown-status"
+            class="hidden mt-4 font-ethiopic text-sm font-medium text-sage"
+          ></p>
+        </div>
+      </section>
+
+      <!-- DUAL ETHIOPIAN / GREGORIAN CALENDAR -->
+      <section id="calendar" class="reveal">
+        <div class="text-center mb-8">
+          <p
+            class="font-ethiopic text-xs uppercase tracking-[0.2em] text-sage font-semibold mb-2"
+          >
+            ቀኑን ይያዙ • Save The Date
+          </p>
+          <h3
+            class="font-ethiopic fluid-section-title font-semibold text-charcoal"
+          >
+            ቀኑን እንዳይረሱት!
+          </h3>
+          <p
+            id="calendar-subtitle"
+            class="font-ethiopic text-sm sm:text-base text-muted mt-1"
+          >
+            ጥር 2019 • January 2027
+          </p>
+        </div>
+
+        <div
+          class="max-w-xl mx-auto bg-white rounded-3xl border border-champagne/25 shadow-soft p-5 sm:p-8"
+        >
+          <div
+            class="flex items-center justify-between mb-5 pb-4 border-b border-champagne/20"
+          >
+            <div>
+              <p class="font-ethiopic text-xs tracking-wider text-muted">
+                ታላቁ ቀን • The Big Day
+              </p>
+              <p
+                id="calendar-header-label"
+                class="font-ethiopic text-xl sm:text-2xl font-semibold text-charcoal"
+              >
+                ጥር 2019
+              </p>
+            </div>
+            <div class="text-right">
+              <span
+                class="font-ethiopic inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-champagne/15 text-champagneDark font-medium"
+              >
+                <span class="w-2 h-2 rounded-full bg-champagne"></span>
+                የሠርጉ ቀን
+              </span>
+            </div>
+          </div>
+
+          <!-- Weekday Headers (Amharic Primary) -->
+          <div
+            class="grid grid-cols-7 gap-1 sm:gap-2 text-center font-ethiopic text-xs font-semibold text-muted mb-3"
+          >
+            <div>እሑድ</div>
+            <div>ሰኞ</div>
+            <div>ማክሰ</div>
+            <div>ረቡዕ</div>
+            <div>ሐሙስ</div>
+            <div>ዓርብ</div>
+            <div>ቅዳሜ</div>
+          </div>
+
+          <!-- Dynamic Calendar Days Grid -->
+          <div
+            id="calendar-days-grid"
+            class="grid grid-cols-7 gap-1.5 sm:gap-2 text-center"
+          ></div>
+
+          <p
+            class="font-ethiopic text-[11px] sm:text-xs text-muted text-center mt-5"
+          >
+            <strong class="text-champagneDark">ኢትዮጵያ (Ethiopian)</strong>
+            <strong class="text-charcoal font-sans">Gregorian</strong>
+          </p>
+        </div>
+      </section>
+
+      <!-- SCHEDULE TIMELINE -->
+      <section id="schedule" class="reveal">
+        <div class="text-center mb-10 sm:mb-12">
+          <p
+            class="font-ethiopic text-xs uppercase tracking-[0.2em] text-sage font-semibold mb-2"
+          >
+            መርሐ-ግብር • Program
+          </p>
+          <h3
+            class="font-ethiopic fluid-section-title font-semibold text-charcoal"
+          >
+            የዕለቱ መርሐ-ግብር
+          </h3>
+          <p class="text-sm sm:text-base text-muted mt-1">
+            Wedding Day Schedule (LT &amp; EAT)
+          </p>
+        </div>
+
+        <div class="relative max-w-4xl mx-auto">
+          <div
+            class="absolute left-4 md:left-1/2 top-2 bottom-2 w-0.5 bg-champagne/30 md:-translate-x-1/2"
+            aria-hidden="true"
+          ></div>
+
+          <div class="space-y-8">
+            <!-- Event 1 -->
+            <div
+              class="relative flex flex-col md:flex-row md:items-center pl-12 md:pl-0"
+            >
+              <div
+                class="absolute left-2.5 md:left-1/2 top-6 md:top-1/2 w-3.5 h-3.5 rounded-full bg-champagne ring-4 ring-ivory md:-translate-x-1/2 md:-translate-y-1/2"
+              ></div>
+              <div class="md:w-1/2 md:pr-10 md:text-right">
+                <div
+                  class="bg-white rounded-2xl border border-champagne/25 shadow-card p-5 sm:p-6"
+                >
+                  <span
+                    class="font-ethiopic inline-block px-3 py-1 rounded-full bg-sageLight text-sage text-xs font-semibold mb-2"
+                  >
+                    ከለሊቱ 10:00 ሰዓት (LT) • 04:00 AM EAT
+                  </span>
+                  <h4
+                    class="font-ethiopic text-lg sm:text-xl font-semibold text-charcoal"
+                  >
+                    ቤተ-ክርስቲያን መድረስ
+                  </h4>
+                  <p
+                    class="text-xs sm:text-sm text-champagneDark font-medium mt-1"
+                  >
+                    አያት ጌቴሴማኒ ቅ/ኪዳንምሕረት ቤተክርስቲያን • Arriving at the Church
+                  </p>
+                  <p class="font-ethiopic text-xs sm:text-sm text-muted mt-2">
+                    ኪዳን፣ ስርዓተ ጋብቻ እና ስርዓተ ቅዳሴ
+                  </p>
+                </div>
+              </div>
+              <div class="hidden md:block md:w-1/2"></div>
+            </div>
+
+            <!-- Event 2 -->
+            <div
+              class="relative flex flex-col md:flex-row md:items-center pl-12 md:pl-0"
+            >
+              <div
+                class="absolute left-2.5 md:left-1/2 top-6 md:top-1/2 w-3.5 h-3.5 rounded-full bg-champagne ring-4 ring-ivory md:-translate-x-1/2 md:-translate-y-1/2"
+              ></div>
+              <div class="hidden md:block md:w-1/2"></div>
+              <div class="md:w-1/2 md:pl-10">
+                <div
+                  class="bg-white rounded-2xl border border-champagne/25 shadow-card p-5 sm:p-6"
+                >
+                  <span
+                    class="font-ethiopic inline-block px-3 py-1 rounded-full bg-sageLight text-sage text-xs font-semibold mb-2"
+                  >
+                    02:30 ሰዓት (LT) • 08:30 AM EAT
+                  </span>
+                  <h4
+                    class="font-ethiopic text-lg sm:text-xl font-semibold text-charcoal"
+                  >
+                    የአውደምሕረት መርሃግብር
+                  </h4>
+                  <p
+                    class="text-xs sm:text-sm text-champagneDark font-medium mt-1"
+                  >
+                    አያት ጌቴሴማኒ ቅ/ኪዳንምሕረት ቤተክርስቲያን • At the Church
+                  </p>
+                  <p class="font-ethiopic text-xs sm:text-sm text-muted mt-2">
+                    ቅኔ፣ ወረብ፣ ዝማሬ እና ፊርማ
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Event 3 -->
+            <div
+              class="relative flex flex-col md:flex-row md:items-center pl-12 md:pl-0"
+            >
+              <div
+                class="absolute left-2.5 md:left-1/2 top-6 md:top-1/2 w-3.5 h-3.5 rounded-full bg-champagne ring-4 ring-ivory md:-translate-x-1/2 md:-translate-y-1/2"
+              ></div>
+              <div class="md:w-1/2 md:pr-10 md:text-right">
+                <div
+                  class="bg-white rounded-2xl border border-champagne/25 shadow-card p-5 sm:p-6"
+                >
+                  <span
+                    class="font-ethiopic inline-block px-3 py-1 rounded-full bg-sageLight text-sage text-xs font-semibold mb-2"
+                  >
+                    04:00 ሰዓት (LT) • 10:00 AM EAT
+                  </span>
+                  <h4
+                    class="font-ethiopic text-lg sm:text-xl font-semibold text-charcoal"
+                  >
+                    ቁርስ ለሙሽሮቹ
+                  </h4>
+                  <p
+                    class="text-xs sm:text-sm text-champagneDark font-medium mt-1"
+                  >
+                    Breakfast For The Bride and Groom
+                  </p>
+                  <p class="font-ethiopic text-xs sm:text-sm text-muted mt-2">
+                    አያት ጌቴሴማኒ ቅ/ኪዳንምሕረት ቤተክርስቲያን ሰ/ት/ቤት አዳራሽ
+                  </p>
+                </div>
+              </div>
+              <div class="hidden md:block md:w-1/2"></div>
+            </div>
+
+            <!-- Event 4 -->
+            <div
+              class="relative flex flex-col md:flex-row md:items-center pl-12 md:pl-0"
+            >
+              <div
+                class="absolute left-2.5 md:left-1/2 top-6 md:top-1/2 w-3.5 h-3.5 rounded-full bg-champagne ring-4 ring-ivory md:-translate-x-1/2 md:-translate-y-1/2"
+              ></div>
+              <div class="hidden md:block md:w-1/2"></div>
+              <div class="md:w-1/2 md:pl-10">
+                <div
+                  class="bg-white rounded-2xl border border-champagne/25 shadow-card p-5 sm:p-6"
+                >
+                  <span
+                    class="font-ethiopic inline-block px-3 py-1 rounded-full bg-champagne/15 text-champagneDark text-xs font-semibold mb-2"
+                  >
+                    05:30 ሰዓት (LT) • 11:30 AM EAT
+                  </span>
+                  <h4
+                    class="font-ethiopic text-lg sm:text-xl font-semibold text-charcoal"
+                  >
+                    ጉዞ ወደ አዳራሽ እና የምሳ የመስተንግዶ ፕሮግራም
+                  </h4>
+                  <p
+                    class="text-xs sm:text-sm text-champagneDark font-medium mt-1"
+                  >
+                    ሰዓሊተ ምሕረት ቅ/ማርያም ቤተክርስቲያን | ጉርድ ሾላ
+                  </p>
+                  <p class="font-ethiopic text-xs sm:text-sm text-muted mt-2">
+                    አዲስ አበባ — የምሳ ግብዣ፣ ቃለ እግዚአብሔር እና ዝማሬ።
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VENUES SECTION -->
+      <section id="venues" class="reveal">
+        <div class="text-center mb-10">
+          <p
+            class="font-ethiopic text-xs uppercase tracking-[0.2em] text-sage font-semibold mb-2"
+          >
+            አድራሻ • Locations
+          </p>
+          <h3
+            class="font-ethiopic fluid-section-title font-semibold text-charcoal"
+          >
+            አድራሻ
+          </h3>
+          <p class="text-sm sm:text-base text-muted mt-1">
+            Venues &amp; Directions
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+          <!-- Venue 1 -->
+          <article
+            class="bg-white rounded-3xl border border-champagne/25 shadow-soft p-6 flex flex-col justify-between"
+          >
+            <div>
+              <div
+                class="w-11 h-11 rounded-2xl bg-sageLight text-sage flex items-center justify-center mb-4"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z"
+                  ></path>
+                </svg>
+              </div>
+              <h4 class="font-ethiopic text-xl font-semibold text-charcoal">
+                አያት ጌቴሴማኒ ቅ/ኪዳንምሕረት ቤተክርስቲያን
+              </h4>
+              <p class="text-xs sm:text-sm text-champagneDark font-medium mt-1">
+                አያት ዞን 3 • Church Ceremony
+              </p>
+              <p class="font-ethiopic text-sm text-muted mt-2">
+                አያት ዞን 3፣ አዲስ አበባ (Ayat Zone 3)
+              </p>
+            </div>
+            <div class="mt-6 flex flex-wrap gap-2">
+              <a
+                href="https://maps.app.goo.gl/6Bq8HUBUY6PLD9T46"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-ethiopic flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-champagne hover:bg-champagneDark text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition"
+              >
+                ካርታ : open Map
+              </a>
+              <button
+                type="button"
+                data-copy="Ayat Getesemani Kidane Mihret Church, Ayat Zone 3, Addis Ababa, Ethiopia"
+                class="copy-addr-btn font-ethiopic min-h-[44px] px-3.5 py-2.5 rounded-xl border border-champagne/30 text-charcoal hover:bg-cream text-xs sm:text-sm font-medium transition cursor-pointer"
+              >
+                copy link
+              </button>
+            </div>
+          </article>
+
+          <!-- Venue 2 -->
+          <article
+            class="bg-white rounded-3xl border border-champagne/25 shadow-soft p-6 flex flex-col justify-between"
+          >
+            <div>
+              <div
+                class="w-11 h-11 rounded-2xl bg-champagne/15 text-champagneDark flex items-center justify-center mb-4"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M8 21h8M12 17v4M6 3h12l-1.5 7.5a4.5 4.5 0 01-9 0L6 3z"
+                  ></path>
+                </svg>
+              </div>
+              <h4 class="font-ethiopic text-xl font-semibold text-charcoal">
+                ቅዱስ እስጢፋኖስ አዳራሽ
+              </h4>
+              <p class="text-xs sm:text-sm text-champagneDark font-medium mt-1">
+                ሰዓሊተ ምሕረት ቅ/ማርያም ቤተክርስቲያን • Reception Hall
+              </p>
+              <p class="font-ethiopic text-sm text-muted mt-2">
+                ጉርድ ሾላ፣ አዲስ አበባ (Gurd Shola)
+              </p>
+            </div>
+            <div class="mt-6 flex flex-wrap gap-2">
+              <a
+                href="https://maps.app.goo.gl/LkFM9EpovLdPZZo68"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-ethiopic flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-champagne hover:bg-champagneDark text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition"
+              >
+                ካርታ : open Map
+              </a>
+              <button
+                type="button"
+                data-copy="St. Estifanos Hall, Sealite Mihret St. Mary Church, Gurd Shola, Addis Ababa, Ethiopia"
+                class="copy-addr-btn font-ethiopic min-h-[44px] px-3.5 py-2.5 rounded-xl border border-champagne/30 text-charcoal hover:bg-cream text-xs sm:text-sm font-medium transition cursor-pointer"
+              >
+                copy link
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- GALLERY SECTION (Horizontally Scrollable Carousel) -->
+      <section id="gallery" class="reveal">
+        <div class="text-center mb-10">
+          <p
+            class="font-ethiopic text-xs uppercase tracking-[0.2em] text-sage font-semibold mb-2"
+          >
+            ትውስታዎች • Highlights
+          </p>
+          <h3
+            class="font-ethiopic fluid-section-title font-semibold text-charcoal"
+          >
+            ቅምሻ
+          </h3>
+          <p class="text-sm sm:text-base text-muted mt-1">Highlights</p>
+        </div>
+
+        <div class="relative max-w-3xl mx-auto">
+          <!-- Left Scroll Arrow (Tablet & Desktop) -->
+          <button
+            id="gallery-scroll-prev"
+            type="button"
+            aria-label="Scroll gallery left"
+            class="hidden sm:flex absolute -left-4 lg:-left-5 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white/95 hover:bg-champagne text-charcoal hover:text-white border border-champagne/30 shadow-soft items-center justify-center text-xl transition cursor-pointer"
+          >
+            ‹
+          </button>
+
+          <!-- Horizontally Scrollable Track -->
+          <div
+            id="gallery-grid"
+            class="gallery-scroller flex flex-nowrap gap-4 sm:gap-6 overflow-x-auto scroll-smooth pb-4 px-1 cursor-grab"
+          ></div>
+
+          <!-- Right Scroll Arrow (Tablet & Desktop) -->
+          <button
+            id="gallery-scroll-next"
+            type="button"
+            aria-label="Scroll gallery right"
+            class="hidden sm:flex absolute -right-4 lg:-right-5 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white/95 hover:bg-champagne text-charcoal hover:text-white border border-champagne/30 shadow-soft items-center justify-center text-xl transition cursor-pointer"
+          >
+            ›
+          </button>
+        </div>
+
+        <p class="font-ethiopic text-xs text-muted text-center mt-2">
+          ← ወደ ጎን • scroll horizontally →
+        </p>
+      </section>
+
+      <!-- PHOTO SHARING & PERSONALIZED GUEST QR PASS -->
+      <section
+        id="guest-pass"
+        class="reveal grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-stretch"
+      >
+        <!-- Telegram Photo Sharing Card -->
+        <div
+          class="bg-white rounded-3xl border border-champagne/25 shadow-soft p-6 sm:p-8 lg:p-10 flex flex-col justify-between text-center"
+        >
+          <div class="space-y-4">
+            <div
+              class="w-14 h-14 mx-auto rounded-2xl bg-sageLight text-sage flex items-center justify-center"
+            >
+              <svg
+                class="w-7 h-7"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M3 8a2 2 0 012-2h2.2l1.2-2h7.2l1.2 2H19a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"
+                ></path>
+                <circle cx="12" cy="13" r="3.5"></circle>
+              </svg>
+            </div>
+            <h3
+              class="font-ethiopic text-2xl sm:text-3xl font-semibold text-charcoal"
+            >
+              ፎቶዎችን ያጋሩን
+            </h3>
+            <p
+              class="font-ethiopic text-sm sm:text-base text-charcoal/90 leading-relaxed"
+            >
+              መገኘትዎ ለደስታችን ትልቅ ትርጉም አለው። በዕለቱ ያነሷቸውን ውብ ፎቶዎች እና ቪዲዮዎች እዚህ ጋር
+              ያጋሩን።
+            </p>
+            <p class="text-xs sm:text-sm text-muted">
+              Share Your Photos — “Your presence means the world to us as we
+              begin this new chapter together.”
+            </p>
+          </div>
+
+          <div class="mt-8">
+            <a
+              id="telegram-share-link"
+              href="https://t.me/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-ethiopic w-full min-h-[48px] px-6 py-3.5 rounded-2xl bg-sage hover:bg-sage/90 text-white font-medium text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-sm transition"
+            >
+              <svg
+                class="w-5 h-5"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  d="M21.9 4.6c.3-1.2-.8-2.2-1.9-1.7L2.8 9.6c-1.2.5-1.1 2.2.1 2.6l4.4 1.4 1.7 5.3c.3 1 1.6 1.3 2.3.5l2.5-2.6 4.6 3.4c.9.7 2.2.2 2.4-.9l3.1-14.7zM9.2 13.6l8.6-5.4-6.7 6.8-.3 2.9-1.1-3.6-.5-.7z"
+                ></path>
+              </svg>
+              <span>በቴሌግራም ፎቶ ይላኩ</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Personalized Guest QR Pass -->
+        <div
+          class="bg-white rounded-3xl border border-champagne/35 shadow-soft p-6 sm:p-8 lg:p-10 flex flex-col items-center justify-between text-center"
+        >
+          <div class="w-full">
+            <p
+              class="font-ethiopic text-xs uppercase tracking-[0.2em] text-champagneDark font-semibold"
+            >
+              የእርስዎ የመግቢያ ካርድ • YOUR ENTRY PASS
+            </p>
+            <h3
+              id="pass-guest-name"
+              class="font-serif text-2xl sm:text-3xl font-semibold text-charcoal mt-1 break-words"
+            >
+              Haymanot
+            </h3>
+            <p class="font-ethiopic text-xs sm:text-sm text-muted mt-0.5">
+              የእንግዳ መለያ (ID):
+              <strong id="pass-guest-id" class="font-sans text-charcoal"
+                >G245</strong
+              >
+            </p>
+
+            <!-- Guest Seats & Table Badges (Synced from Google Sheet) -->
+            <div
+              class="mt-2.5 flex flex-wrap items-center justify-center gap-2 text-xs"
+            >
+              <span
+                class="font-ethiopic px-3 py-1 rounded-full bg-sageLight text-sage font-medium"
+              >
+                መቀመጫ / Seats:
+                <strong id="pass-guest-seats" class="font-sans">1</strong>
+              </span>
+              <span
+                class="font-ethiopic px-3 py-1 rounded-full bg-champagne/15 text-champagneDark font-medium"
+              >
+                ጠረጴዛ / Table:
+                <strong id="pass-guest-table" class="font-sans">VIP 1</strong>
+              </span>
+            </div>
+
+            <!-- QR Code Box -->
+            <div
+              class="mt-5 mb-3 inline-flex flex-col items-center p-4 rounded-2xl bg-ivory border border-champagne/25"
+            >
+              <div
+                id="guest-qr-code"
+                class="min-w-[164px] min-h-[164px] flex items-center justify-center"
+              ></div>
+              <p
+                class="mt-2 text-[11px] font-mono tracking-wider text-champagneDark font-semibold"
+                id="pass-unique-code"
+              >
+                YH-G245-KR1257
+              </p>
+            </div>
+            <p class="font-ethiopic text-[11px] text-muted mb-4">
+              ይህ QR ኮድ በመግቢያ ላይ አንድ ጊዜ ብቻ ይነበባል • Valid for single check-in at
+              entrance
+            </p>
+          </div>
+
+          <div class="w-full flex flex-col sm:flex-row gap-3">
+            <button
+              id="download-pass-btn"
+              type="button"
+              class="font-ethiopic flex-1 min-h-[48px] px-5 py-3 rounded-2xl bg-champagne hover:bg-champagneDark text-white font-medium text-sm transition cursor-pointer"
+            >
+              ካርዱን ያውርዱ (PNG)
+            </button>
+            <button
+              id="copy-invite-link-btn"
+              type="button"
+              class="font-ethiopic flex-1 min-h-[48px] px-5 py-3 rounded-2xl border border-champagne/35 text-charcoal hover:bg-cream font-medium text-sm transition cursor-pointer"
+            >
+              ሊንኩን ይቅዱ
+            </button>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- FOOTER -->
-    <footer class="mt-16 border-t border-champagne/20 bg-white/60 py-10 px-4 text-center">
-        <p id="footer-couple" class="font-ethiopic text-2xl text-champagneDark font-semibold">ይትባረክ እና ሃና</p>
-        <p class="font-ethiopic text-xs sm:text-sm text-muted mt-1">እግዚአብሔር ይባርክዎ • Thank you for celebrating with us</p>
+    <footer
+      class="mt-16 border-t border-champagne/20 bg-white/60 py-10 px-4 text-center"
+    >
+      <p
+        id="footer-couple"
+        class="font-ethiopic text-2xl text-champagneDark font-semibold"
+      >
+        ይትባረክ ወዳጀ እና ሃና
+      </p>
+      <p class="font-ethiopic text-xs sm:text-sm text-muted mt-1">
+        እግዚአብሔር ያክብርልን • Thank you for celebrating with us
+      </p>
     </footer>
 
     <!-- 4. GALLERY LIGHTBOX MODAL -->
-    <div id="lightbox-modal" class="fixed inset-0 z-50 hidden bg-charcoal/90 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Photo viewer">
-        <button id="lightbox-close" type="button" aria-label="Close photo" class="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-2xl transition cursor-pointer">×</button>
-        <button id="lightbox-prev" type="button" aria-label="Previous photo" class="absolute left-3 sm:left-6 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xl transition cursor-pointer">‹</button>
-        <div class="max-w-4xl w-full flex flex-col items-center">
-            <img id="lightbox-img" src="" alt="Expanded gallery moment" class="max-h-[78dvh] max-w-full rounded-2xl shadow-2xl object-contain">
-            <p id="lightbox-caption" class="text-white/85 text-sm mt-3 text-center"></p>
-        </div>
-        <button id="lightbox-next" type="button" aria-label="Next photo" class="absolute right-3 sm:right-6 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xl transition cursor-pointer">›</button>
+    <div
+      id="lightbox-modal"
+      class="fixed inset-0 z-50 hidden bg-charcoal/90 backdrop-blur-sm flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Photo viewer"
+    >
+      <button
+        id="lightbox-close"
+        type="button"
+        aria-label="Close photo"
+        class="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-2xl transition cursor-pointer"
+      >
+        ×
+      </button>
+      <button
+        id="lightbox-prev"
+        type="button"
+        aria-label="Previous photo"
+        class="absolute left-3 sm:left-6 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xl transition cursor-pointer"
+      >
+        ‹
+      </button>
+      <div class="max-w-4xl w-full flex flex-col items-center">
+        <img
+          id="lightbox-img"
+          src=""
+          alt="Expanded gallery moment"
+          class="max-h-[78dvh] max-w-full rounded-2xl shadow-2xl object-contain"
+        />
+        <p
+          id="lightbox-caption"
+          class="text-white/85 text-sm mt-3 text-center"
+        ></p>
+      </div>
+      <button
+        id="lightbox-next"
+        type="button"
+        aria-label="Next photo"
+        class="absolute right-3 sm:right-6 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xl transition cursor-pointer"
+      >
+        ›
+      </button>
     </div>
 
     <!-- 5. FLOATING ACTION BUTTONS -->
     <div class="fixed bottom-5 right-5 z-40 flex items-center gap-2">
-        
-        <button id="open-drawer-btn" type="button" class="font-ethiopic min-h-[48px] px-4 sm:px-5 py-3 rounded-full bg-charcoal hover:bg-charcoal/90 text-white text-xs sm:text-sm font-medium shadow-lg flex items-center gap-2 transition cursor-pointer">
-            <svg class="w-4 h-4 text-champagne" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 16v-2m8-6h-2M6 12H4m13.66-5.66l-1.42 1.42M7.76 16.24l-1.42 1.42m0-11.32l1.42 1.42m8.48 8.48l1.42 1.42"></path>
-            </svg>
-            <span>አስተካክል</span>
-        </button>
+      <button
+        id="open-drawer-btn"
+        type="button"
+        class="font-ethiopic min-h-[48px] px-4 sm:px-5 py-3 rounded-full bg-charcoal hover:bg-charcoal/90 text-white text-xs sm:text-sm font-medium shadow-lg flex items-center gap-2 transition cursor-pointer"
+      >
+        <svg
+          class="w-4 h-4 text-champagne"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M12 6V4m0 16v-2m8-6h-2M6 12H4m13.66-5.66l-1.42 1.42M7.76 16.24l-1.42 1.42m0-11.32l1.42 1.42m8.48 8.48l1.42 1.42"
+          ></path>
+        </svg>
+        <span>አስተካክል</span>
+      </button>
     </div>
 
     <!-- SEPARATED CODE VIEWER & COMPLETE ZIP MODAL (Automatically stripped from exported index.html) -->
-    
 
     <!-- 6. ADMIN / CUSTOMIZE & GOOGLE SHEET GUEST LIST DRAWER -->
-    <div id="drawer-backdrop" class="fixed inset-0 z-40 hidden bg-charcoal/40 backdrop-blur-[2px]"></div>
+    <div
+      id="drawer-backdrop"
+      class="fixed inset-0 z-40 hidden bg-charcoal/40 backdrop-blur-[2px]"
+    ></div>
 
-    <aside id="customize-drawer" class="fixed top-0 right-0 z-50 h-[100dvh] w-full max-w-md bg-white shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
-        <div class="flex items-center justify-between px-6 py-4 border-b border-champagne/20">
+    <aside
+      id="customize-drawer"
+      class="fixed top-0 right-0 z-50 h-[100dvh] w-full max-w-md bg-white shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col"
+    >
+      <div
+        class="flex items-center justify-between px-6 py-4 border-b border-champagne/20"
+      >
+        <div>
+          <h2 class="font-ethiopic text-xl font-semibold text-charcoal">
+            ጥሪ እና የእንግዶች ዝርዝር
+          </h2>
+          <p class="text-xs text-muted">
+            Google Sheet Sync, QR Links &amp; Details
+          </p>
+        </div>
+        <button
+          id="close-drawer-btn"
+          type="button"
+          aria-label="Close customize panel"
+          class="w-11 h-11 rounded-full hover:bg-cream text-charcoal text-2xl flex items-center justify-center cursor-pointer"
+        >
+          ×
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+        <!-- Google Sheet Guest List Sync -->
+        <div
+          class="p-4 rounded-2xl bg-ivory border border-champagne/25 space-y-3"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-ethiopic text-xs font-semibold text-sage">
+              የGoogle Sheet እንግዶች (Guest List)
+            </p>
+            <span
+              id="sheet-sync-badge"
+              class="text-[11px] px-2.5 py-0.5 rounded-full bg-white border border-champagne/25 text-muted"
+              >35 Guests</span
+            >
+          </div>
+          <input
+            id="input-sheet-url"
+            type="url"
+            placeholder="Paste Google Sheet CSV or public share link..."
+            class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-champagne/30 bg-white text-xs focus:outline-none focus:border-champagne"
+          />
+          <div class="flex gap-2">
+            <button
+              id="sync-sheet-btn"
+              type="button"
+              class="font-ethiopic flex-1 min-h-[40px] px-3 py-2 rounded-xl bg-sage hover:bg-sage/90 text-white text-xs font-medium transition cursor-pointer"
+            >
+              ከSheet አምጣ (Sync)
+            </button>
+            <input
+              id="guest-search-input"
+              type="search"
+              placeholder="Search name / ID..."
+              class="flex-1 min-h-[40px] px-3 py-2 rounded-xl border border-champagne/30 bg-white text-xs focus:outline-none focus:border-champagne"
+            />
+          </div>
+          <div
+            id="admin-guest-list"
+            class="max-h-48 overflow-y-auto space-y-2 pr-1"
+          ></div>
+        </div>
+
+        <!-- Wedding & Current Guest Customization -->
+        <div class="space-y-3.5">
+          <div>
+            <label
+              for="input-couple-am"
+              class="font-ethiopic block text-xs font-semibold text-muted mb-1"
+              >የሙሽሮቹ ስም (በአማርኛ)</label
+            >
+            <input
+              id="input-couple-am"
+              type="text"
+              class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 font-ethiopic text-sm focus:outline-none focus:border-champagne"
+            />
+          </div>
+          <div>
+            <label
+              for="input-couple-en"
+              class="font-ethiopic block text-xs font-semibold text-muted mb-1"
+              >የሙሽሮቹ ስም (English)</label
+            >
+            <input
+              id="input-couple-en"
+              type="text"
+              class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne"
+            />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
             <div>
-                <h2 class="font-ethiopic text-xl font-semibold text-charcoal">ጥሪ እና የእንግዶች ዝርዝር</h2>
-                <p class="text-xs text-muted">Google Sheet Sync, QR Links &amp; Details</p>
+              <label
+                for="input-monogram"
+                class="font-ethiopic block text-xs font-semibold text-muted mb-1"
+                >ምልክት (Monogram)</label
+              >
+              <input
+                id="input-monogram"
+                type="text"
+                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 font-ethiopic text-sm focus:outline-none focus:border-champagne"
+              />
             </div>
-            <button id="close-drawer-btn" type="button" aria-label="Close customize panel" class="w-11 h-11 rounded-full hover:bg-cream text-charcoal text-2xl flex items-center justify-center cursor-pointer">×</button>
-        </div>
-
-        <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-            <!-- Google Sheet Guest List Sync -->
-            <div class="p-4 rounded-2xl bg-ivory border border-champagne/25 space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                    <p class="font-ethiopic text-xs font-semibold text-sage">የGoogle Sheet እንግዶች (Guest List)</p>
-                    <span id="sheet-sync-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-white border border-champagne/25 text-muted">Demo List</span>
-                </div>
-                <input id="input-sheet-url" type="url" placeholder="Paste Google Sheet CSV or public share link..." class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-champagne/30 bg-white text-xs focus:outline-none focus:border-champagne">
-                <div class="flex gap-2">
-                    <button id="sync-sheet-btn" type="button" class="font-ethiopic flex-1 min-h-[40px] px-3 py-2 rounded-xl bg-sage hover:bg-sage/90 text-white text-xs font-medium transition cursor-pointer">
-                        ከSheet አምጣ (Sync)
-                    </button>
-                    <input id="guest-search-input" type="search" placeholder="Search name / ID..." class="flex-1 min-h-[40px] px-3 py-2 rounded-xl border border-champagne/30 bg-white text-xs focus:outline-none focus:border-champagne">
-                </div>
-                <div id="admin-guest-list" class="max-h-48 overflow-y-auto space-y-2 pr-1"></div>
+            <div>
+              <label
+                for="input-date"
+                class="font-ethiopic block text-xs font-semibold text-muted mb-1"
+                >የሠርጉ ቀን (Date)</label
+              >
+              <input
+                id="input-date"
+                type="date"
+                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne"
+              />
             </div>
-
-            <!-- Wedding & Current Guest Customization -->
-            <div class="space-y-3.5">
-                <div>
-                    <label for="input-couple-am" class="font-ethiopic block text-xs font-semibold text-muted mb-1">የሙሽሮቹ ስም (በአማርኛ)</label>
-                    <input id="input-couple-am" type="text" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 font-ethiopic text-sm focus:outline-none focus:border-champagne">
-                </div>
-                <div>
-                    <label for="input-couple-en" class="font-ethiopic block text-xs font-semibold text-muted mb-1">የሙሽሮቹ ስም (English)</label>
-                    <input id="input-couple-en" type="text" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label for="input-monogram" class="font-ethiopic block text-xs font-semibold text-muted mb-1">ምልክት (Monogram)</label>
-                        <input id="input-monogram" type="text" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 font-ethiopic text-sm focus:outline-none focus:border-champagne">
-                    </div>
-                    <div>
-                        <label for="input-date" class="font-ethiopic block text-xs font-semibold text-muted mb-1">የሠርጉ ቀን (Date)</label>
-                        <input id="input-date" type="date" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label for="input-guest-name" class="font-ethiopic block text-xs font-semibold text-muted mb-1">የእንግዳ ስም (?nm=)</label>
-                        <input id="input-guest-name" type="text" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne">
-                    </div>
-                    <div>
-                        <label for="input-guest-id" class="font-ethiopic block text-xs font-semibold text-muted mb-1">የእንግዳ መለያ (?id=)</label>
-                        <input id="input-guest-id" type="text" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label for="input-guest-seats" class="font-ethiopic block text-xs font-semibold text-muted mb-1">መቀመጫ (Seats)</label>
-                        <input id="input-guest-seats" type="text" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne">
-                    </div>
-                    <div>
-                        <label for="input-guest-table" class="font-ethiopic block text-xs font-semibold text-muted mb-1">ጠረጴዛ (Table)</label>
-                        <input id="input-guest-table" type="text" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne">
-                    </div>
-                </div>
-                <div>
-                    <label for="input-telegram" class="font-ethiopic block text-xs font-semibold text-muted mb-1">የቴሌግራም ፎቶ ሊንክ</label>
-                    <input id="input-telegram" type="url" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne">
-                </div>
-
-                <button id="apply-custom-btn" type="button" class="font-ethiopic w-full min-h-[46px] rounded-xl bg-champagne hover:bg-champagneDark text-white font-medium text-sm transition cursor-pointer">
-                    ለውጦችን ተግብር
-                </button>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label
+                for="input-guest-name"
+                class="font-ethiopic block text-xs font-semibold text-muted mb-1"
+                >የእንግዳ ስም (?nm=)</label
+              >
+              <input
+                id="input-guest-name"
+                type="text"
+                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne"
+              />
             </div>
+            <div>
+              <label
+                for="input-guest-id"
+                class="font-ethiopic block text-xs font-semibold text-muted mb-1"
+                >የእንግዳ መለያ (?id=)</label
+              >
+              <input
+                id="input-guest-id"
+                type="text"
+                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne"
+              />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label
+                for="input-guest-seats"
+                class="font-ethiopic block text-xs font-semibold text-muted mb-1"
+                >መቀመጫ (Seats)</label
+              >
+              <input
+                id="input-guest-seats"
+                type="text"
+                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne"
+              />
+            </div>
+            <div>
+              <label
+                for="input-guest-table"
+                class="font-ethiopic block text-xs font-semibold text-muted mb-1"
+                >ጠረጴዛ (Table)</label
+              >
+              <input
+                id="input-guest-table"
+                type="text"
+                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne"
+              />
+            </div>
+          </div>
+          <div>
+            <label
+              for="input-telegram"
+              class="font-ethiopic block text-xs font-semibold text-muted mb-1"
+              >የቴሌግራም ፎቶ ሊንክ</label
+            >
+            <input
+              id="input-telegram"
+              type="url"
+              class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-champagne/30 bg-ivory/60 text-sm focus:outline-none focus:border-champagne"
+            />
+          </div>
 
-            
+          <button
+            id="apply-custom-btn"
+            type="button"
+            class="font-ethiopic w-full min-h-[46px] rounded-xl bg-champagne hover:bg-champagneDark text-white font-medium text-sm transition cursor-pointer"
+          >
+            ለውጦችን ተግብር
+          </button>
         </div>
-        <div class="safe-bottom px-6 py-3 border-t border-champagne/15 bg-ivory/60 text-center text-[11px] text-muted">
-            <span class="font-ethiopic">ማስታወሻ፡ ለእንግዳ ሲልኩ</span> <code>?id=G001</code> <span class="font-ethiopic">ይጠቀሙ (Admin:</span> <code>?admin=true</code>)
-        </div>
+      </div>
+      <div
+        class="safe-bottom px-6 py-3 border-t border-champagne/15 bg-ivory/60 text-center text-[11px] text-muted"
+      >
+        <span class="font-ethiopic">ማስታወሻ፡ ለእንግዳ ሲልኩ</span>
+        <code>?id=G001</code> <span class="font-ethiopic">ይጠቀሙ (Admin:</span>
+        <code>?admin=true</code>)
+      </div>
     </aside>
 
     <!-- TOAST NOTIFICATION (Replaces alert) -->
-    <div id="toast-box" role="status" aria-live="polite" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-charcoal text-white text-xs sm:text-sm font-medium shadow-xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
+    <div
+      id="toast-box"
+      role="status"
+      aria-live="polite"
+      class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-charcoal text-white text-xs sm:text-sm font-medium shadow-xl opacity-0 pointer-events-none transition-opacity duration-300"
+    ></div>
 
-    <!-- MAIN APPLICATION SCRIPT (Exported cleanly to index.js) -->
+    <!-- MAIN APPLICATION SCRIPT (Exported cleanly to script.js) -->
     <script src="script.js" defer=""></script>
 
     <!-- PREVIEW-ONLY FILE SPLITTER & COMPLETE ZIP EXPORTER (Stripped automatically from exported index.html) -->
-    
-
-</body></html>
+  </body>
+</html>
